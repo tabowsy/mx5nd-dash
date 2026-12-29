@@ -27,6 +27,17 @@ jobs:
           (cd build/ipa && zip -qry ../MX5Dash.ipa Payload) && ls -la build/MX5Dash.ipa
       - uses: actions/upload-artifact@v4
         with: {name: MX5Dash-ipa, path: ios/build/MX5Dash.ipa, if-no-files-found: error}
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Prepare
+        run: |
+          which xcodegen || brew install xcodegen
+          python3 ios/tools/prepare.py
+          cd ios && xcodegen generate && xcodebuild -version
       - name: Try it in the simulator
         run: bash ios/tools/simulate.sh
       - uses: actions/upload-artifact@v4
