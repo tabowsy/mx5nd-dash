@@ -11,7 +11,7 @@ go() { xcrun simctl terminate "$DEV" $ID 2>/dev/null || true; SIMCTL_CHILD_MX5_T
 DOC="$(xcrun simctl get_app_container "$DEV" $ID data)/Documents"
 xcrun simctl privacy "$DEV" grant all $ID || true
 for n in 1 2; do rm -f "$DOC/selftest.json"; go check 25; xcrun simctl io "$DEV" screenshot $O/start$n.png; cat "$DOC/selftest.json" | tee $O/check$n.json; echo; done
-for l in race classic minimal; do go $l 8; xcrun simctl io "$DEV" screenshot $O/$l.png; done
+for l in race modern classic minimal; do go $l 8; xcrun simctl io "$DEV" screenshot $O/$l.png; done
 python3 - <<'P'
 import json
 r=json.load(open('build/sim/check2.json'))
