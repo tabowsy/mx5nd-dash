@@ -30,7 +30,7 @@ button{cursor:pointer}button:disabled{opacity:.35}
 .t svg{width:100%;height:30px;display:block}
 .t.hot{background:var(--red)}.t.hot h2,.t.hot small{color:#fff}.t.hot .b i{background:#fff}
 .shift #tach .face{fill:var(--red)}
-header{flex-wrap:wrap}#src,#gst{flex:1 0 100%}#gst{color:var(--ink)}
+header{flex-wrap:wrap}#src,#gst,#pst{flex:1 0 100%}#pst{color:#5fd38a}#pst.bad{color:#ff7a6b}#gst{color:var(--ink)}
 body:not(.table) #tbl,.table #tach,.table #tiles,.table #play,.table #set{display:none}
 .table #app{display:block;height:auto}#tbl{max-width:640px;margin-top:8px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -57,7 +57,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red)
 @media(max-height:460px){.t p{font-size:36px}#tiles{grid-auto-rows:minmax(84px,1fr)}.t{padding:8px 12px}#app{gap:6px;padding-block:6px}}
 </style></head><body>
 <div id="app">
-<header><span id="src">Not connected</span><span id="gst" hidden></span><button id="imp">Import profile</button><input id="pf" type="file" hidden><button id="ble" hidden>Connect CAN</button><button id="dgy" hidden>Connect Dragy</button><button id="play">Demo</button><button id="set">Customize</button><button id="view">Dashboard</button></header>
+<header><span id="src">Not connected</span><span id="gst" hidden></span><span id="pst" role="status" hidden></span><button id="imp">Import profile</button><input id="pf" type="file" hidden><button id="ble" hidden>Connect CAN</button><button id="dgy" hidden>Connect Dragy</button><button id="play">Demo</button><button id="set">Customize</button><button id="view">Dashboard</button></header>
 <svg id="tach" viewBox="0 0 400 350" role="img" aria-label="Tachometer and gear"></svg>
 <main id="tiles"></main>
 <section id="tbl"><div class="f" id="recbox" hidden><button id="rec">Start recording</button><span id="rst"></span></div><div class="f" id="recs" hidden><select id="rsel" aria-label="Recording"></select><button id="share">Share</button><button id="rcopy">Copy</button><button id="rdel">Delete</button></div><table><thead><tr><th>Signal</th><th>Now</th><th>Min</th><th>Max</th></tr></thead><tbody id="tb"></tbody></table><button id="zero">Reset min/max</button><div id="scanbox" hidden><div class="f"><button id="any">Show all devices</button><button id="scan" hidden>Scan all signals</button><button id="copy">Copy data</button></div><pre id="log"></pre><pre id="raw"></pre></div></section>
@@ -182,7 +182,7 @@ async function connect(any){if(live){dev.gatt.disconnect();return}
   m.addEventListener('characteristicvaluechanged',e=>packet(e.target.value));step='subscribing to data';await m.startNotifications();
   demo(false);for(const k in stat)if(!GK.includes(k))delete stat[k];cnt=0;raw.clear();
   step='requesting signals';await allow();log('Connected, signals requested');
-  live=true;$('src').textContent='Live: '+(dev.name||'CAN box');$('ble').textContent='Disconnect CAN';$('play').hidden=true;$('scan').hidden=false;
+  live=true;pst(`✓ Profile loaded: ${Object.keys(MAP.ch).length} signals`);$('src').textContent='Live: '+(dev.name||'CAN box');$('ble').textContent='Disconnect CAN';$('play').hidden=true;$('scan').hidden=false;
   const d=dev;setTimeout(async()=>{if(!live||dev!==d)return;log('First 3 s: '+cnt+' packets');if(cnt===0&&!scan){log('No data, requesting every signal instead');try{await filt.writeValue(new Uint8Array([1,0,50]))}catch(e){log('Failed: '+e.message)}
    setTimeout(()=>{if(live&&dev===d){log('After 6 s: '+cnt+' packets');if(!cnt)$('src').textContent='Connected, but no data received'}},3000)}},3000);
   try{await navigator.wakeLock?.request('screen')}catch{}try{navigator.bluetooth.setScreenDimEnabled?.(true)}catch{}
@@ -273,9 +273,10 @@ if(navigator.bluetooth||indexedDB){$('recbox').hidden=false;(async()=>{
  // recordings made by the first version were kept in localStorage: move them over
  try{const ks=Object.keys(localStorage).filter(k=>k.startsWith('mx5rec:')).sort();if(ks.length){const t=ks.map(k=>localStorage.getItem(k)).join(''),l=t.trimEnd().split('\n'),id=Date.now()-1000;await tx('readwrite',(a,c)=>{a.put({id,dur:l.length<2?0:+l.at(-1).split(',')[0]});c.put(t,[id,0])});ks.forEach(k=>localStorage.removeItem(k))}}catch{}
  await rload()})()}
-function pui(){$('imp').hidden=!!MAP;$('pbox').hidden=!MAP;$('pname').textContent=MAP?`${MAP.name} (${Object.keys(MAP.ch).length} signals)`:'';if(!live&&!playing)$('src').textContent=MAP?'Not connected':'Import your vehicle profile (.rcz) to read the car'}
+function pst(m,bad){$('pst').hidden=!m;$('pst').textContent=m;$('pst').classList.toggle('bad',!!bad)}
+function pui(fresh){pst(MAP?`✓ Profile ${fresh?'imported':'loaded'}: ${Object.keys(MAP.ch).length} signals`+(fresh?'. Now tap Connect CAN':''):'');$('imp').hidden=!!MAP;$('pbox').hidden=!MAP;$('pname').textContent=MAP?`${MAP.name} (${Object.keys(MAP.ch).length} signals)`:'';if(!live&&!playing)$('src').textContent=MAP?'Not connected':'Import your vehicle profile (.rcz) to read the car'}
 $('imp').onclick=()=>$('pf').click();
-$('pf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{MAP=await profile(f);let kept=true;try{localStorage.setItem('mx5map',JSON.stringify(MAP))}catch{kept=false}log('Profile imported: '+Object.keys(MAP.ch).length+' signals'+(kept?'':', not saved'));pui()}catch(x){$('src').textContent='Import failed: '+(x.message||x)}};
+$('pf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{MAP=await profile(f);let kept=true;try{localStorage.setItem('mx5map',JSON.stringify(MAP))}catch{kept=false}log('Profile imported: '+Object.keys(MAP.ch).length+' signals'+(kept?'':', not saved'));pui(true);if(!kept)pst('Profile works now, but this browser could not save it',true)}catch(x){pst('Import failed: '+(x.message||x),true)}};
 $('pdel').onclick=()=>{if(live)dev.gatt.disconnect();MAP=null;try{localStorage.removeItem('mx5map')}catch{}for(const o of[V,seen,stat])for(const k in o)delete o[k];raw.clear();$('dlg').close();pui()};
 pui();
 $('play').onclick=()=>demo(!playing);
