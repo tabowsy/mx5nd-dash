@@ -58,7 +58,8 @@ final class DashController: UIViewController, WKNavigationDelegate, WKScriptMess
         let u = Bundle.main.resourceURL!.appendingPathComponent("web/" + name)
         return (try? String(contentsOf: u, encoding: .utf8)) ?? ""
     }
-    private func load() { web.loadSimulatedRequest(URLRequest(url: page), responseHTML: text("index.html")) }
+    private var starting = false
+    private func load() { starting = true; web.loadSimulatedRequest(URLRequest(url: page), responseHTML: text("index.html")) }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         ble.pageReady()
@@ -68,8 +69,13 @@ final class DashController: UIViewController, WKNavigationDelegate, WKScriptMess
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { ble.reset(); load() }
     func webView(_ webView: WKWebView, decidePolicyFor a: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard a.targetFrame?.isMainFrame ?? false else { return decisionHandler(.cancel) }
         if a.navigationType == .linkActivated, let u = a.request.url, u.scheme == "https" { UIApplication.shared.open(u); return decisionHandler(.cancel) }
-        decisionHandler(a.navigationType == .other ? .allow : .cancel)
+        // Only the bundled page is shown. The page's own update check would load the web version, so a
+        // reload or a jump to another address shows the bundled page again instead.
+        if starting { starting = false; return decisionHandler(.allow) }
+        decisionHandler(.cancel)
+        if a.navigationType == .reload { load() }
     }
 
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
