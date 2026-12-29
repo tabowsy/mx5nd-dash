@@ -328,7 +328,7 @@ const heat=c=>{const x=Math.max(0,Math.min(1,(c-20)/30)),m=(p,q,f)=>(p+(q-p)*f).
 let tick=0,BM=40;const TH=[];
 function draw(force){if(!force&&document.body.classList.contains('table'))return;const r=val('rpm'),g=val('gear'),v=val('spd'),th=val('thr'),bk=val('brk'),slow=force||tick%6===0,pc=x=>x==null?'–':Math.round(x)+'%';
  E.d.classList.toggle('near',r>=S.shift&&r<S.red);E.d.classList.toggle('red',r>=S.red);
- E.segs.forEach((e,i)=>{const at=3000+(S.red-3000)*(i+1)/15,c=!(r>=at)?'':at>S.shift?'#ff3b30':at>S.shift-1500?'#ffd21f':'#fff';if(e.dataset.c!==c){e.dataset.c=c;e.style.background=c}});
+ E.segs.forEach((e,i)=>{const w=S.red/15,at=w*(i+1),f=Math.round(Math.min(1,Math.max(0,(r??0)/w-i))*20)*5,h=at>S.shift?'#ff3b30':at>S.shift-1500?'#ffd21f':'#fff',c=f?`linear-gradient(90deg,${h} ${f}%,var(--off) ${f}%)`:'';if(e.dataset.c!==c){e.dataset.c=c;e.style.background=c}});
  E.nd?.setAttribute('transform',`rotate(${ang(r??0).toFixed(2)} 180 180)`);
  if(E.mbar){const f=Math.min(1,Math.max(0,(r??0)/MAX));E.mbar.style.transform=`scaleX(${f.toFixed(4)})`}
  if(E.ride){const p=(Math.min(1,(r??0)/MAX)*100).toFixed(1)+'%';E.ride.style.width=E.rg.style.left=p}
