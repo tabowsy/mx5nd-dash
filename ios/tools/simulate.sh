@@ -19,3 +19,5 @@ assert r['secure'] and r['bluetooth'] and r['connectShown'] and r['inflate']=='f
 assert r['localBefore']=='kept' and r['idbBefore']=='kept', 'storage lost after relaunch'
 assert r['copied']=='yes' and r['fonts']>0, r
 P
+# Small copies in the build log, for a quick look without downloading the artifact.
+for f in $O/*.png; do sips -Z 900 -s format jpeg -s formatOptions 45 "$f" --out /tmp/s.jpg >/dev/null; echo "SHOT $(basename "$f" .png) $(base64 -i /tmp/s.jpg | tr -d '\n')"; done

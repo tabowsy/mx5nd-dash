@@ -20,7 +20,7 @@ enum SelfTest {
           overflow: document.documentElement.scrollHeight - innerHeight, src: document.getElementById('src').textContent});
         """
         let demo = """
-        const l = document.getElementById('look'); l.value = look; l.dispatchEvent(new Event('change'));
+        document.querySelector(`#look [value=${look}]`).click();
         if (document.body.classList.contains('table')) document.getElementById('view').click();
         document.getElementById('play').click(); return look;
         """
