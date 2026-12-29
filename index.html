@@ -1,10 +1,9 @@
 <!DOCTYPE html>
-<html "zh-Hant"=lang="en"="zh-Hant"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <title>MX-5 Live Dashboard</title>
-<meta name="claude:search" content="A phone car dashboard for a Mazda MX-5: a large black tachometer with the gear in the middle, plus throttle, brake, coolant and intake temperature tiles. It replays a recorded drive, and tiles, order, display style and warning limits can be changed. Digital gauge cluster, CAN bus and OBD display.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Hanken+Grotesk:wght@500;600&family=Saira+Condensed:wght@600;700;800&display=swap">
 <style>
 :root{color-scheme:dark;--red:#e0162b;--ink:#f6f5f2;--dim:#a6a39d;--tile:#1b1a19}
 *{box-sizing:border-box;min-width:0}
@@ -16,22 +15,8 @@ header{display:flex;align-items:center;gap:8px}
 button,select,input{font:inherit;font-size:16px;color:inherit;background:#2a2826;border:0;border-radius:8px;min-height:44px;padding:0 14px}
 button{cursor:pointer}button:disabled{opacity:.35}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-#tach{display:block;width:100%;max-height:58vh;margin:auto}
-#tach text{fill:var(--ink);text-anchor:middle;font-weight:600}
-#tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;grid-auto-rows:minmax(104px,1fr)}
-.t{background:var(--tile);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
-.t h2{margin:0;font-size:15px;font-weight:500;color:var(--dim)}
-.t p{margin:0;font-size:46px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.t small{font-size:17px;color:var(--dim);margin-left:4px;font-weight:500}
-.b{height:14px;border-radius:7px;background:#34312e;overflow:hidden}
-.b i{display:block;height:100%;width:100%;background:var(--ink);transform-origin:left;transform:scaleX(0)}
-.q div{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}.t.q p{font-size:28px}
-.brk .b i{background:var(--red)}
-.t svg{width:100%;height:30px;display:block}
-.t.hot{background:var(--red)}.t.hot h2,.t.hot small{color:#fff}.t.hot .b i{background:#fff}
-.shift #tach .face{fill:var(--red)}
 header{flex-wrap:wrap}#src,#gst,#pst{flex:1 0 100%}#pst{color:#5fd38a}#pst.bad{color:#ff7a6b}#gst{color:var(--ink)}
-body:not(.table) #tbl,.table #tach,.table #tiles,.table #play,.table #set{display:none}
+body:not(.table) #tbl,.table #dash,.table #play,.table #set,.table #hint,body:not(.table) #tim{display:none!important}
 .table #app{display:block;height:auto}#tbl{max-width:640px;margin-top:8px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{font-size:14px;font-weight:500;color:var(--dim)}th,td{text-align:right;padding:3px 0;border-bottom:1px solid #2a2826}
@@ -50,16 +35,70 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red)
 .end{display:flex;justify-content:space-between;gap:8px;margin-top:18px}
 #go{background:var(--red)}
 #raw,#log{overflow-x:auto;font:13px/1.6 ui-monospace,monospace;white-space:pre;margin:0}
+/* dashboard: three looks share the same blocks */
+body:not(.table) #app{height:100dvh;display:flex;flex-direction:column;gap:8px;padding:8px 12px 10px}
+#hint{flex:1 0 100%;color:var(--dim)}
+.full:not(.table) header>:not(#src),.full.live:not(.table) header{display:none}
+#dash{--bg:#0a0b0c;--box:#1d2023;--fg:#fff;--sub:#b4babf;--off:#2b2f33;--hot:#ff3b30;--thr:#3dff6e;--brk:#ff3b30;--brkt:#ff8d86;--gap:8px;flex:1;min-height:440px;display:flex;flex-direction:column;gap:var(--gap);color:var(--fg);font-family:"Saira Condensed","Barlow Semi Condensed",sans-serif;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+#dash button{font:inherit;color:inherit;background:none;border-radius:0;min-height:0;padding:0;text-align:inherit}
+#dash .k{font-size:15px;font-weight:600;color:var(--sub);white-space:nowrap}
+#dash .c{container-type:size;min-width:0;min-height:0}
+#dash .L,#dash .R{display:contents}
+#segs{display:flex;gap:4px;flex:none;height:34px}#segs i{flex:1;background:var(--off)}
+#mid{flex:2.2 1 0;width:100%;display:grid;grid-template-columns:46% 1fr;gap:10px;overflow:hidden}
+#dash .gear{display:grid;place-items:center;overflow:hidden}#dash .gear b{font-size:min(118cqh,150cqw);line-height:.78;font-weight:800}
+.near .gear b{color:var(--hot)}.red .gear{background:var(--hot)}.red .gear b{color:#fff}
+#dash .sp{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:5px}
+#dash .sp b{font-size:min(43cqh,60cqw);line-height:.85}#dash .sp em{font-style:normal;font-weight:600;font-size:min(20cqh,30cqw);line-height:.9;margin-top:3cqh}
+#time{flex:.95 1 0;display:grid;grid-template:1fr 1fr/38% 1fr;gap:6px var(--gap)}
+#time>*{background:var(--box);padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#time .d{grid-row:1/3;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px}
+#time .d b{font-size:min(50cqh,34cqw);font-weight:800}#time .l b{font-size:min(74cqh,17cqw)}
+#time .d.up{background:#1fa463}#time .d.dn{background:#ffd21f}#time .d.up *,#time .d.dn *{color:#0a0b0c}
+#trace{flex:1 1 0;min-height:0;background:var(--box);padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+#trace div{display:flex;gap:16px}#trace .k{color:var(--thr)}#trace .k+.k{color:var(--brkt)}
+#trace svg{flex:1;min-height:0;width:100%;display:block}#trace polyline{fill:none;stroke-width:3;vector-effect:non-scaling-stroke;stroke:var(--thr)}#trace .bl{stroke:var(--brk);stroke-width:2.5}
+#tyres{flex:.72 1 0;min-height:0;display:grid;grid-template:1fr 1fr/1fr 1fr;gap:var(--gap)}
+#tyres>div{background:var(--box);display:grid;grid-template-columns:32% 1fr;gap:8px;min-width:0;min-height:0}
+#tyres .tt{display:grid;place-items:center;background:var(--off);color:#0a0b0c}#tyres .tt.x{color:var(--fg)}#tyres .tt b{font-size:min(80cqh,52cqw,24px)}
+#tyres .tp{display:flex;align-items:center;justify-content:space-between;padding-right:8px}#tyres .tp b{font-size:min(76cqh,34cqw,22px)}
+#tiles{flex:1.6 1 0;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:var(--gap)}
+#dash .t{background:var(--box);display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 10px;overflow:hidden}
+#dash .t b{font-size:min(60cqh,54cqw)}#dash .t.hot{background:#d5202c;color:#fff}#dash .t.hot *{color:#fff}
+#dash .b{height:8px;border-radius:0;background:var(--off)}#dash .b i{background:var(--fg)}#dash .t.hot .b i{background:#fff}#dash .t svg{height:18px;color:var(--fg)}
+/* classic */
+#dash.classic{--bg:#141617;--box:transparent;--fg:#f2f1ec;--sub:#b9bab6;--off:#34373a;--hot:#ff4a4a}
+#dash.classic{font-family:"Barlow Semi Condensed",sans-serif;font-weight:600}
+.classic #mid{flex:3.4 1 0;display:block;min-height:0}.classic #mid svg{width:100%;height:100%;display:block}.classic #mid text{fill:var(--fg);text-anchor:middle}
+.classic #mid .sub{fill:var(--sub);font-weight:500}.classic.near #mid .g,.classic.red #mid .g{fill:var(--hot)}.classic.red #mid .face{stroke:#ff3b30;stroke-width:12}
+#ped{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:20px}#ped>div{display:grid;gap:5px}#ped div div{display:flex;justify-content:space-between;align-items:baseline;font-size:20px}#ped p{margin:0;height:10px;background:var(--off)}#ped i{display:block;height:100%;transform-origin:left;transform:scaleX(0);background:var(--thr)}#ped .bk i{background:var(--brk)}
+.classic #time>*{padding-left:0;padding-right:0}.classic #time .d.up,.classic #time .d.dn{background:none}.classic #time .d.up b{color:#5fe08f}.classic #time .d.dn b{color:#ffd21f}.classic #time .d .k{color:var(--sub)!important}
+.classic #time,.classic #ped,.classic #tyres{order:2}.classic #tiles{order:1}.classic #time{flex:.75 1 0}.classic #tyres{flex:.72 1 0}.classic #tiles{flex:1.35 1 0}
+.classic .t{position:relative;padding:0!important;display:block!important}.classic .t svg{position:absolute;inset:0;width:100%;height:100%!important}.classic .t text{text-anchor:middle;fill:var(--fg)}.classic .t .sub{fill:var(--sub);font-weight:500}.classic .t.hot text{fill:#fff}
+/* minimal */
+#dash.minimal{--bg:#e9ebea;--box:transparent;--fg:#15181a;--sub:#52595d;--off:#c3c8c7;--hot:#c1121f;--thr:#11c23f;--brk:#c1121f;--brkt:#c1121f}
+#dash.minimal.dark{--bg:#101214;--fg:#f6f7f6;--sub:#a9afb2;--off:#33383b;--hot:#ff5560;--thr:#3dff6e;--brk:#ff5560;--brkt:#ff8d86}
+#dash.minimal{font-family:"Hanken Grotesk",sans-serif;font-weight:600}
+.minimal #mid{flex:1.7 1 0;display:flex;align-items:center}.minimal .sp{align-items:flex-start!important;width:100%;height:100%}.minimal .sp b{font-size:min(84cqh,50cqw)!important;letter-spacing:-.02em}.minimal .sp em,.minimal .sp .u2{display:none}
+#ride{flex:1.05 1 0;min-height:0;display:flex;flex-direction:column;gap:8px}#ride>div{flex:1;position:relative;margin-right:80px}#ride u,#ride i{position:absolute;left:0;bottom:0;height:9px;background:var(--fg)}#ride u{width:100%;height:2px;background:var(--off)}#ride b{position:absolute;bottom:0;padding-left:8px;font-size:min(125cqh,112px);line-height:.76}
+.minimal.near #ride i{background:var(--hot)}.minimal.near #ride b{color:var(--hot)}.minimal.red #ride .c b{color:var(--hot)}
+.minimal #time>*,.minimal .t,.minimal #tyres>div{border-top:1px solid var(--off)}.minimal #time>*{padding:0}.minimal #time .d.up,.minimal #time .d.dn{background:none}.minimal #time .d.up *{color:var(--fg)}.minimal #time .d.dn *{color:var(--hot)}.minimal #time .l b{font-size:min(66cqh,14cqw)}
+.minimal #tiles{grid-template-columns:1fr;gap:0;flex:1.9 1 0}#dash.minimal .t{flex-direction:row;align-items:center;justify-content:space-between;padding:0}#dash.minimal .t b{font-size:min(78cqh,46px)}#dash.minimal .t .k{font-size:19px}#dash.minimal .t.hot{padding:0 10px}
+.minimal #tyres{flex:.75 1 0}
 @media(orientation:landscape) and (min-width:560px){
- #app{grid-template:auto minmax(0,1fr)/minmax(0,1.05fr) minmax(0,1fr);height:100%}
- header{grid-column:1/-1}#tach{height:100%;max-height:none}
- #tiles{overflow:auto}}
-@media(max-height:460px){.t p{font-size:36px}#tiles{grid-auto-rows:minmax(84px,1fr)}.t{padding:8px 12px}#app{gap:6px;padding-block:6px}}
+ #dash{min-height:270px;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1.02fr) minmax(0,1.16fr);gap:var(--gap) 12px}
+ #segs{grid-column:1/-1;height:30px}#dash .L,#dash .R{display:flex;flex-direction:column;gap:var(--gap);min-width:0;min-height:0;grid-row:2}#dash .L{grid-column:1}#dash .R{grid-column:3}#mid{grid-column:2;grid-row:2;height:100%}
+ #mid{grid-template:2.5fr 1fr/1fr;gap:6px}.race .sp{flex-direction:row!important;align-items:baseline!important;gap:8px!important}.race .sp b{font-size:min(100cqh,42cqw)!important}.race .sp em,.race .sp .u2{display:none}
+ #time{flex:1.7 1 0;grid-template:1.7fr 1fr 1fr/1fr}#time .d{grid-row:auto}#time .d b{font-size:min(56cqh,26cqw)}#tyres{flex:.8 1 0}
+ #dash:not(.minimal) #tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#dash:not(.minimal) .t:last-child:nth-child(odd){grid-column:1/-1}.race #tiles{flex:2 1 0;grid-template-rows:1.7fr 1fr}#dash.race .t:nth-child(n+3){flex-direction:row;align-items:center;justify-content:space-between}#dash.race .t b{font-size:min(62cqh,54cqw)}.race .t:nth-child(n+3) .b,.race .t:nth-child(n+3) svg{display:none}
+ #tyres .k span{display:none}
+ #dash.classic{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr)}.classic .L,.classic .R,.classic #mid{grid-row:1!important}#dash.classic #tiles{flex:1;grid-template-columns:1fr}.classic #time{flex:1.6 1 0}.classic #tyres{flex:1.1 1 0}.classic #ped{grid-template-columns:1fr;gap:10px}
+ #dash.minimal{grid-template:minmax(0,1.9fr) minmax(0,1fr)/minmax(0,1.15fr) minmax(0,.8fr) minmax(0,1.15fr);gap:10px 18px}.minimal #mid{grid-area:1/1!important}.minimal .L{display:contents!important}.minimal #ride{grid-area:2/1/3/3}.minimal #time{grid-area:1/2}.minimal .R{grid-area:1/3/3/4!important}.minimal #ped{grid-template-columns:1fr 1fr!important}
+}
 </style></head><body>
 <div id="app">
-<header><span id="src">Not connected</span><span id="gst" hidden></span><span id="pst" role="status" hidden></span><button id="imp">Import profile</button><input id="pf" type="file" hidden><button id="ble" hidden>Connect CAN</button><button id="dgy" hidden>Connect Dragy</button><button id="play">Demo</button><button id="set">Customize</button><button id="trk">Timing</button><button id="view">Dashboard</button><div id="tim" hidden><b id="tnow">–</b><span id="tdel"></span><span id="tinf"></span></div></header>
-<svg id="tach" viewBox="0 0 400 350" role="img" aria-label="Tachometer and gear"></svg>
-<main id="tiles"></main>
+<header><span id="src">Not connected</span><span id="gst" hidden></span><span id="pst" role="status" hidden></span><button id="imp">Import profile</button><input id="pf" type="file" hidden><button id="ble" hidden>Connect CAN</button><button id="dgy" hidden>Connect Dragy</button><button id="play">Demo</button><button id="set">Customize</button><button id="trk">Timing</button><button id="view">Dashboard</button><span id="hint">Tap the speed to hide or show this menu.</span><div id="tim" hidden><b id="tnow">–</b><span id="tdel"></span><span id="tinf"></span></div></header>
+<main id="dash"></main>
 <section id="tbl"><div class="f" id="recbox" hidden><button id="rec">Start recording</button><span id="rst"></span></div><div class="f" id="recs" hidden><select id="rsel" aria-label="Recording"></select><button id="share">Share</button><button id="rcopy">Copy</button><button id="rdel">Delete</button></div><table><thead><tr><th>Signal</th><th>Now</th><th>Min</th><th>Max</th><th>Hz</th></tr></thead><tbody id="tb"></tbody></table><button id="zero">Reset min/max</button><div id="scanbox" hidden><div class="f"><button id="any">Show all devices</button><button id="scan" hidden>Scan all signals</button><button id="copy">Copy data</button></div><pre id="log"></pre><pre id="raw"></pre></div></section>
 </div>
 <div id="hud" role="status" aria-live="polite"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b></b><span></span></div>
@@ -71,8 +110,10 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red)
 <h3>This track</h3><div class="f"><label>Name <input id="tname" type="text" maxlength="40"></label><button id="trev">Add reversed copy</button><button id="tclr">Clear runs</button><button id="tdel1">Delete track</button></div></div>
 <div class="end"><span></span><button id="tgo">Done</button></div></dialog>
 <dialog id="dlg" aria-labelledby="dt"><h1 id="dt">Customize dashboard</h1><p>Settings are saved in this browser.</p>
-<h3>Tiles</h3><div id="rows"></div>
-<h3>Tachometer</h3><div class="f"><label>Redline <input id="red" type="number" step="100" min="2000" max="8000"></label><label>Shift light <input id="shift" type="number" step="100" min="1000" max="8000"></label></div>
+<h3>Look</h3><div class="f"><label>Style <select id="look"><option value="race">Race</option><option value="classic">Classic</option><option value="minimal">Minimal</option></select></label><label id="thm">Background <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
+<div class="f"><label><input type="checkbox" id="b-time">Timing</label><label><input type="checkbox" id="b-trace">Throttle and brake</label><label><input type="checkbox" id="b-tyres">Tires</label></div>
+<h3>Small gauges</h3><p>Tap a gauge on the dashboard to swap its signal.</p><div id="rows"></div>
+<h3>Tachometer</h3><div class="f"><label>Redline <input id="red" type="number" step="100" min="2000" max="8000"></label><label>Gear turns red at <input id="shift" type="number" step="100" min="1000" max="8000"></label></div>
 
 <div id="pbox" hidden><h3>Vehicle profile</h3><div class="f"><span id="pname"></span><button id="pdel">Remove from this phone</button></div></div>
 <div class="end"><button id="reset">Restore defaults</button><button id="go">Done</button></div></dialog>
@@ -92,8 +133,6 @@ const CH={
  afr:{n:'Air-fuel ratio',u:'',lo:10,hi:20,d:1},
  hbk:{n:'Handbrake',u:'%',lo:0,hi:100,d:0},
  ign:{n:'Ignition timing',u:'°',lo:-10,hi:50,d:0},
- tp:{n:'Tyre pressure',u:'psi',lo:0,hi:50,d:1,q:1},
- tt:{n:'Tyre temp',u:'°C',lo:0,hi:120,d:0,q:1},
  oil:{n:'Oil temp (no signal yet)',u:'°C',lo:40,hi:150,d:0,w:130}};
 const HID={};for(const k of['rpm','gear','tp0','tp1','tp2','tp3','tt0','tt1','tt2','tt3'])HID[k]={};
 const ALL={...CH,...HID};
@@ -110,47 +149,70 @@ async function profile(file){const j=JSON.parse(await unzip(await file.arrayBuff
  for(const c of j.customChannels||[]){const k=RC[c.channelId],q=String(c.equation).replace(/\s/g,'');let m;if(!k)continue;
   if(m=/^bytesToFloat\(raw,(\d+),4\)$/.exec(q))ch[k]={id:c.pid,o:+m[1]};else if(m=/^if\(bytesToInt\(raw,(\d+),2\)==-32768,NaN,bytesToInt\(raw,\1,2\)\)$/.exec(q))ch[k]={id:c.pid,o:+m[1],i16:1}}
  if(!Object.keys(ch).length)throw Error('no known signals in this profile');return{name:(j.info||[]).find(x=>x.infoId===2)?.value||file.name,ch}}
-const def=()=>({red:7500,shift:7000,tiles:Object.keys(CH).map((c,i)=>({c,on:i<4,s:i<2?'bar':CH[c].q?'num':'trend',w:CH[c].w??null}))});
+const ORD=['clt','oil','iat'],def=()=>({look:'race',theme:'light',time:true,trace:true,tyres:true,red:7200,shift:6700,tiles:[...ORD,...Object.keys(CH).filter(c=>!ORD.includes(c))].map((c,i)=>({c,on:i<3,s:'num',w:CH[c].w??null}))});
 let S=def();
-try{const s=JSON.parse(localStorage.getItem('mx5dash'));if(s&&Array.isArray(s.tiles)){const k=s.tiles.filter(t=>CH[t.c]);S={...S,...s,tiles:[...k,...S.tiles.filter(t=>!k.some(x=>x.c===t.c))]}}}catch{}
-const save=()=>{try{localStorage.setItem('mx5dash',JSON.stringify(S))}catch{}};
+try{const s=JSON.parse(localStorage.getItem('mx5look'));if(s&&Array.isArray(s.tiles)){const k=s.tiles.filter(t=>CH[t.c]);S={...S,...s,tiles:[...k,...S.tiles.filter(t=>!k.some(x=>x.c===t.c))]}}}catch{}
+const save=()=>{try{localStorage.setItem('mx5look',JSON.stringify(S))}catch{}};
 let live=false,playing=false,pos=0,last=0;const V={},seen={},hist={};
 const N=D.rpm.length;
 function replay(){const i=Math.floor(pos),f=pos-i,j=Math.min(i+1,N-1);
- for(const k in D)V[k]=k==='gear'?D[k][i]:D[k][i]+(D[k][j]-D[k][i])*f}
+ for(const k in D)V[k]=k==='gear'?D[k][i]:D[k][i]+(D[k][j]-D[k][i])*f;V.oil=V.clt+9}
 // Dragy values live in G so that losing the CAN box does not clear them
 const G={},GK=['gspd','gdif','gsat','gacc','galt','ghdg','grate','gbat'];
 const gval=k=>{if(k==='gbat')return G.on?G.gbat:undefined;if(k==='gdif'){const a=live?val('spd'):undefined,b=gval('gspd');return a==null||b==null?undefined:a-b}
  return performance.now()-(G.t??-1e9)>2000?undefined:G[k]};
 const val=k=>GK.includes(k)?gval(k):!live&&!playing?undefined:live&&performance.now()-(seen[k]??-1e9)>(k==='rpm'||k==='thr'?1500:15000)?undefined:V[k];
-const MAX=8000,A0=-125,A1=125,ang=r=>A0+(A1-A0)*Math.min(Math.max(r,0),MAX)/MAX;
-const pt=(a,r)=>{a=(a-90)*Math.PI/180;return[(200+r*Math.cos(a)).toFixed(1),(205+r*Math.sin(a)).toFixed(1)]};
-const arc=(a,b,r)=>`M${pt(a,r)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${pt(b,r)}`;
-let nd,gt,rt;
-function dial(){let h='<circle class="face" cx="200" cy="205" r="192" fill="#161514"/>';
- h+=`<path d="${arc(ang(S.red),A1,178)}" fill="none" stroke="#e0162b" stroke-width="14"/>`;
- for(let r=0;r<=MAX;r+=250){const m=r%1000===0,a=ang(r);h+=`<path d="M${pt(a,184)}L${pt(a,m?160:174)}" stroke="#f6f5f2" stroke-width="${m?5:2}"/>`;
-  if(m){const[x,y]=pt(a,136);h+=`<text x="${x}" y="${+y+11}" font-size="32">${r/1000}</text>`}}
- h+='<g id="nd"><path d="M196 122L198.5 28h3L204 122z" fill="#e0162b"/></g><circle cx="200" cy="205" r="84" fill="#0b0b0b"/><text id="gt" x="200" y="244" font-size="116"></text><text id="rt" x="200" y="326" font-size="34"></text><text x="200" y="346" font-size="15" style="fill:#a6a39d;font-weight:500">rpm</text>';
- $('tach').innerHTML=h;nd=$('nd');gt=$('gt');rt=$('rt')}
-let T=[];
-function build(){$('tiles').replaceChildren();T=S.tiles.filter(t=>t.on).map(t=>{const c=CH[t.c],e=document.createElement('section');e.className='t '+t.c;
- if(c.q){e.classList.add('q');e.innerHTML=`<h2>${c.n} ${c.u}</h2><div>${['FL','FR','RL','RR'].map(n=>`<p aria-label="${n}">–</p>`).join('')}</div>`;$('tiles').append(e);return{t,c,e,q:[...e.querySelectorAll('p')]}}
- e.innerHTML=`<h2>${t.c==='oil'?'Oil temp':c.n}</h2><p><span>–</span><small>${c.u}</small></p>`+(t.s==='bar'?'<div class="b"><i></i></div>':t.s==='trend'?'<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="#f6f5f2" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>':'');
- $('tiles').append(e);return{t,c,e,v:e.querySelector('span'),b:e.querySelector('i'),l:e.querySelector('path')}});draw(true)}
-let tick=0;
-function draw(force){const r=val('rpm'),g=val('gear');
- nd.setAttribute('transform',`rotate(${ang(r??0).toFixed(2)} 200 205)`);
- rt.textContent=r==null?'–':Math.round(r/10)*10;gt.textContent=g==null?'–':g<0?'R':g<.5?'N':Math.round(g);
- document.body.classList.toggle('shift',r>=S.shift);
- for(const x of T){if(x.q){if(force||tick%6===0){let h=false;x.q.forEach((p,i)=>{const v=val(x.t.c+i);p.textContent=v==null?'–':v.toFixed(x.c.d);if(x.t.w!=null&&v>=x.t.w)h=true});x.e.classList.toggle('hot',h)}continue}
-  const v=val(x.t.c),f=v==null?0:Math.min(1,Math.max(0,(v-x.c.lo)/(x.c.hi-x.c.lo)));
-  if(x.b)x.b.style.transform=`scaleX(${f.toFixed(3)})`;
-  if(force||tick%6===0)x.v.textContent=v==null?'–':(+v.toFixed(x.c.d)||0).toFixed(x.c.d);
+const fx=(v,d)=>v==null?'–':(+v.toFixed(d)||0).toFixed(d);
+const MAX=8000,ang=r=>-135+270*Math.min(Math.max(r,0),MAX)/MAX;
+const pt=(a,r)=>{a=(a-90)*Math.PI/180;return(180+r*Math.cos(a)).toFixed(1)+' '+(180+r*Math.sin(a)).toFixed(1)};
+const K=t=>`<span class="k">${t}</span>`;
+const BLK={
+ time:()=>`<button id="time" aria-label="Timing">`+`<span class="d c">${K('')}<b>–</b></span><span class="l c">${K('Run time')}<b>–</b></span><span class="l c">${K('Best lap')}<b>–</b></span></button>`,
+ trace:()=>`<div id="trace"><div>${K('')}${K('')}</div><svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Throttle and brake, last 12 seconds"><polyline class="bl"/><polyline class="tl"/></svg></div>`,
+ ped:()=>`<div id="ped"><div><div>${K('Throttle')}<b></b></div><p><i></i></p></div><div class="bk"><div>${K('Brake')}<b></b></div><p><i></i></p></div></div>`,
+ tyres:()=>`<div id="tyres">${['FL','FR','RL','RR'].map(n=>`<div><span class="tt c x"><b>–</b></span><span class="tp c">${K(n+'<span> psi</span>')}<b>–</b></span></div>`).join('')}</div>`,
+ tiles:()=>'<div id="tiles"></div>'};
+const on=k=>S[k]?BLK[k]():'';
+const sp='<span class="sp c"><b id="sv">–</b><span class="k">km/h</span><em id="rt">–</em><span class="k u2">rpm</span></span>';
+const LOOK={
+ race:()=>`<div id="segs" aria-hidden="true">${'<i></i>'.repeat(15)}</div><button id="mid" aria-label="Show or hide the menu"><span class="gear c"><b id="gt">–</b></span>${sp}</button><div class="L">${on('time')}${on('trace')}</div><div class="R">${on('tyres')}${BLK.tiles()}</div>`,
+ classic:()=>{let h='';for(let r=0;r<=MAX;r+=200){const m=r%1000===0,a=ang(r),c=r>=S.red?'#ff4a4a':'#f2f1ec';h+=`<path d="M${pt(a,172)}L${pt(a,m?152:162)}" stroke="${c}" stroke-width="${m?4:1.5}"/>`;if(m){const[x,y]=pt(a,131).split(' ');h+=`<text x="${x}" y="${+y+10}" font-size="28" style="fill:${c}">${r/1000}</text>`}}
+  return`<button id="mid" aria-label="Show or hide the menu"><svg viewBox="0 0 360 360" aria-hidden="true"><circle class="face" cx="180" cy="180" r="172" fill="#1d1f21"/><circle cx="180" cy="180" r="177" fill="none" stroke="#8d9092" stroke-width="5"/>${h}<circle cx="180" cy="180" r="100" fill="#141617"/><g id="nd"><path d="M174 84h12L181.500 8h-3z" fill="#ff3b30"/></g><text id="sv" x="180" y="182" font-size="92"></text><text class="sub" x="180" y="204" font-size="17">km/h</text><text id="gt" class="g" x="180" y="258" font-size="56"></text><text class="sub" id="rt" x="180" y="318" font-size="24"></text><text class="sub" x="180" y="339" font-size="16">rpm</text></svg></button><div class="L">${on('time')}${S.trace?BLK.ped():''}${on('tyres')}</div><div class="R">${BLK.tiles()}</div>`},
+ minimal:()=>`<button id="mid" aria-label="Show or hide the menu">${sp}</button><div class="L"><div id="ride"><div class="c"><u></u><i></i><b id="gt">–</b></div>${'<span class="k"><span id="rt2">–</span> rpm</span>'}</div>${on('time')}</div><div class="R">${S.trace?BLK.ped():''}${BLK.tiles()}${on('tyres')}</div>`};
+let T=[],E={};
+const put=(e,t)=>{if(e&&e.textContent!==t)e.textContent=t},ALLT=()=>S.tiles.filter(t=>t.on);
+function build(){const d=$('dash'),q=x=>d.querySelector(x),qa=x=>[...d.querySelectorAll(x)];d.className=S.look+(S.look==='minimal'&&S.theme==='dark'?' dark':'');d.innerHTML=LOOK[S.look]();
+ E={d,segs:qa('#segs i'),sv:$('sv'),rt:$('rt2')||$('rt'),gt:$('gt'),nd:$('nd'),ride:q('#ride i'),rg:q('#ride b'),tk:qa('#trace .k'),tl:q('.tl'),bl:q('.bl'),pb:qa('#ped b'),pi:qa('#ped i'),tt:qa('#tyres .tt'),tp:qa('#tyres .tp b'),dl:q('#time .d'),tm:qa('#time .l b')};
+ $('mid').onclick=()=>document.body.classList.toggle('full');if($('time'))$('time').onclick=()=>$('trk').click();
+ document.body.style.background=document.body.classList.contains('table')?'':getComputedStyle(d).getPropertyValue('--bg');
+ T=ALLT().map(t=>{const c=CH[t.c],e=document.createElement('button'),nm=c.n.replace(' (no signal yet)','').replace(' temp',''),cl=S.look==='classic';e.className='t c '+t.c;
+  e.setAttribute('aria-label',c.n+', tap to change');
+  e.innerHTML=cl?'<svg viewBox="0 0 156 104" aria-hidden="true"><path d="M18 78A60 60 0 0 1 138 78" fill="none" stroke="#3a3d40" stroke-width="7"/><path class="a" d="M18 78A60 60 0 0 1 138 78" fill="none" stroke="#f2f1ec" stroke-width="7" stroke-dasharray="0 999"/><text class="n" x="78" y="74" font-size="44"></text><text class="sub" x="78" y="99" font-size="18"></text></svg>'
+   :`<span class="k"></span><b>–</b>`+(S.look!=='race'?'':t.s==='bar'?'<span class="b"><i></i></span>':t.s==='trend'?'<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path class="tr" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>':'');
+  e.querySelector(cl?'.sub':'.k').textContent=nm+(c.u?(cl?' ':', ')+c.u:'');
+  e.onclick=()=>{const free=S.tiles.filter(x=>!x.on),i=S.tiles.indexOf(t);if(!free.length)return;const n=S.tiles.slice(i+1).find(x=>free.includes(x))||free[0],j=S.tiles.indexOf(n);t.on=false;n.on=true;S.tiles.splice(j,1);S.tiles.splice(S.tiles.indexOf(t),1,n);S.tiles.push(t);save();build()};
+  $('tiles').append(e);return{t,c,e,v:e.querySelector(cl?'.n':'b'),b:e.querySelector('.b i'),l:e.querySelector('.tr'),a:e.querySelector('.a')}});tdraw();draw(true)}
+// tire temperature: 20 °C blue, 35 °C yellow, 50 °C red
+const heat=c=>{const x=Math.max(0,Math.min(1,(c-20)/30)),m=(p,q,f)=>(p+(q-p)*f).toFixed(0);return x<.5?`hsl(${m(215,48,x*2)} 100% ${m(62,56,x*2)}%)`:`hsl(${m(48,3,x*2-1)} 100% ${m(56,60,x*2-1)}%)`};
+let tick=0,BM=40;const TH=[];
+function draw(force){if(!force&&document.body.classList.contains('table'))return;const r=val('rpm'),g=val('gear'),v=val('spd'),th=val('thr'),bk=val('brk'),slow=force||tick%6===0,pc=x=>x==null?'–':Math.round(x)+'%';
+ E.d.classList.toggle('near',r>=S.shift&&r<S.red);E.d.classList.toggle('red',r>=S.red);
+ E.segs.forEach((e,i)=>{const at=3000+(S.red-3000)*(i+1)/15,c=!(r>=at)?'':at>S.shift?'#ff3b30':at>S.shift-1500?'#ffd21f':'#fff';if(e.dataset.c!==c){e.dataset.c=c;e.style.background=c}});
+ E.nd?.setAttribute('transform',`rotate(${ang(r??0).toFixed(2)} 180 180)`);
+ if(E.ride){const p=(Math.min(1,(r??0)/MAX)*100).toFixed(1)+'%';E.ride.style.width=E.rg.style.left=p}
+ put(E.gt,g==null?'–':g<0?'R':g<.5?'N':String(Math.round(g)));
+ if(slow||tick%3===0){put(E.sv,v==null?'–':String(Math.round(v)));put(E.rt,r==null?'–':String(Math.round(r/10)*10))}
+ if(E.pi.length){[th,bk].forEach((x,i)=>{E.pi[i].style.transform=`scaleX(${Math.min(1,(x??0)/(i?BM:100)).toFixed(3)})`;put(E.pb[i],pc(x))})}
+ if(slow){if(E.tk.length){put(E.tk[0],'Throttle '+pc(th));put(E.tk[1],'Brake '+pc(bk));const n=TH.length,ln=(j,m)=>TH.map((q,i)=>`${((60-n+1+i)*5).toFixed(0)},${(98-Math.min(1,q[j]/m)*96).toFixed(1)}`).join(' ');E.tl.setAttribute('points',ln(0,100));E.bl.setAttribute('points',ln(1,BM))}
+  E.tt.forEach((e,i)=>{const t=val('tt'+i);put(e.firstChild,t==null?'–':Math.round(t)+'°');e.classList.toggle('x',t==null);e.style.background=t==null?'':heat(t);put(E.tp[i],fx(val('tp'+i),1))})}
+ for(const x of T){const v=val(x.t.c),f=v==null?0:Math.min(1,Math.max(0,(v-x.c.lo)/(x.c.hi-x.c.lo)));
+  if(x.b)x.b.style.transform=`scaleX(${f.toFixed(3)})`;if(x.a)x.a.setAttribute('stroke-dasharray',(f*188.5).toFixed(1)+' 999');
+  if(slow)put(x.v,fx(v,x.c.d));
   x.e.classList.toggle('hot',x.t.w!=null&&v>=x.t.w);
   if(x.l&&(force||tick%30===0)){const h=hist[x.t.c]||[];if(h.length>1){const a=Math.min(...h),b=Math.max(...h),m=(a+b)/2,s=Math.max(b-a,(x.c.hi-x.c.lo)*.08);
    x.l.setAttribute('d','M'+h.map((y,i)=>`${(i/(h.length-1)*100).toFixed(1)} ${(15-(y-m)/s*24).toFixed(1)}`).join('L'))}else x.l.removeAttribute('d')}}
  tick++}
+setInterval(()=>{if(!live&&!playing)return;const b=val('brk')??0;TH.push([val('thr')??0,b]);if(TH.length>61)TH.shift();if(b>BM)BM=b},200);
 let hs=0;
 function loop(t){const dt=Math.min(t-last,200);last=t;
  if(!live&&playing){pos+=dt/100;if(pos>=N-1){pos=0;for(const k in hist)delete hist[k]}replay()}
@@ -158,17 +220,17 @@ function loop(t){const dt=Math.min(t-last,200);last=t;
  draw();requestAnimationFrame(loop)}
 const U=n=>`0000${n.toString(16).padStart(4,'0')}-0000-1000-8000-00805f9b34fb`;
 const ROW=[['rpm','Engine speed','rpm',0],['spd','Speed','km/h',1],['gspd','GPS speed','km/h',1],['gdif','Car minus GPS','km/h',1],['gear','Gear','0=N, -1=R',0],['thr','Throttle','%',1],['brk','Brake','%',1],['cth','Clutch','%',1],['str','Steering angle','°',1],['hbk','Handbrake','%',0],['clt','Coolant temp','°C',0],['iat','Intake air temp','°C',0],['amb','Outside temp','°C',1],['afr','Air-fuel ratio','',2],['ign','Ignition timing','°',1],
- ...['FL','FR','RL','RR'].map((n,i)=>['tp'+i,n+' tyre pressure','psi',1]),...['FL','FR','RL','RR'].map((n,i)=>['tt'+i,n+' tyre temp','°C',0]),
+ ...['FL','FR','RL','RR'].map((n,i)=>['tp'+i,n+' tire pressure','psi',1]),...['FL','FR','RL','RR'].map((n,i)=>['tt'+i,n+' tire temp','°C',0]),
  ['gsat','GPS satellites','',0],['gacc','GPS accuracy','m',1],['galt','GPS altitude','m',0],['ghdg','GPS heading','°',0],['gbat','Dragy battery','%',0]];
 // Hz column: how many values of each signal really arrived per second, over the last 3 s
 const got={},rate={};let gotAt=performance.now();
 setInterval(()=>{const now=performance.now(),dt=(now-gotAt)/1000;gotAt=now;for(const k in got){const w=rate[k]??=[];w.push([got[k],dt]);if(w.length>3)w.shift();got[k]=0}},1000);
 const hz=k=>{const w=rate[k];if(!w||val(k)==null)return'–';let n=0,t=0;for(const[a,b]of w){n+=a;t+=b}const r=n/t;return n===0?'–':r<9.95?r.toFixed(1):String(Math.round(r))};
-const stat={},fx=(v,d)=>v==null?'–':(+v.toFixed(d)||0).toFixed(d);
+const stat={};
 $('tb').innerHTML=ROW.map(([k,n,u])=>`<tr><td>${n}${u?` <small>${u}</small>`:''}</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>`).join('');
 const TR=[...$('tb').rows];
 setInterval(()=>{if(document.body.classList.contains('table'))ROW.forEach(([k,,,d],i)=>{const c=TR[i].cells,t=stat[k];c[1].textContent=fx(val(k),d);c[2].textContent=fx(t?.[0],d);c[3].textContent=fx(t?.[1],d);c[4].textContent=hz(k)})},150);
-const view=t=>{document.body.classList.toggle('table',t);$('view').textContent=t?'Dashboard':'Data table';if(t&&playing)demo(false)};
+const view=t=>{document.body.classList.toggle('table',t);try{localStorage.setItem('mx5view',t?'table':'dash')}catch{}document.body.style.background=t?'':getComputedStyle($('dash')).getPropertyValue('--bg');$('view').textContent=t?'Dashboard':'Data table';if(t&&playing)demo(false)};
 $('view').onclick=()=>view(!document.body.classList.contains('table'));
 $('zero').onclick=()=>{for(const k in stat)delete stat[k]};
 let dev,filt,scan=false,cnt=0;const raw=new Map(),logs=[];
@@ -180,9 +242,9 @@ async function allow(){if(scan)return filt.writeValue(new Uint8Array([1,0,100]))
  await filt.writeValue(new Uint8Array([0]));
  const ids=new Map();for(const k in MAP.ch){const f=['rpm','thr','gear','brk'].includes(k)?50:200,i=MAP.ch[k].id;ids.set(i,Math.min(f,ids.get(i)??f))}
  for(const[i,f]of ids){const b=new DataView(new ArrayBuffer(7));b.setUint8(0,2);b.setUint16(1,f);b.setUint32(3,i);await filt.writeValue(b.buffer)}}
-function clear(){for(const o of[V,hist])for(const k in o)delete o[k];if(T.length)build()}
-function demo(on){playing=on;clear();$('play').textContent=on?'Stop demo':'Demo';$('src').textContent=on?'Demo: simulated data':'Not connected';$('src').classList.toggle('sim',on)}
-function off(msg){live=false;demo(false);scan=false;$('scan').textContent='Scan all signals';$('scan').hidden=true;$('play').hidden=false;$('ble').textContent='Connect CAN';$('src').textContent=msg}
+function clear(){TH.length=0;for(const o of[V,hist])for(const k in o)delete o[k];if(T.length)build()}
+function demo(on){playing=on;document.body.classList.toggle('full',on);clear();$('play').textContent=on?'Stop demo':'Demo';$('src').textContent=on?'Demo: simulated data':'Not connected';$('src').classList.toggle('sim',on)}
+function off(msg){live=false;document.body.classList.remove('live');demo(false);scan=false;$('scan').textContent='Scan all signals';$('scan').hidden=true;$('play').hidden=false;$('ble').textContent='Connect CAN';$('src').textContent=msg}
 async function connect(any){if(live){dev.gatt.disconnect();return}
  if(!MAP){$('src').textContent='Import your vehicle profile (.rcz) first';return}
  let step='choosing a device';try{const sv=U(0x1ff8);log(any?'Searching for all Bluetooth devices':'Searching for the CAN box');
@@ -194,7 +256,7 @@ async function connect(any){if(live){dev.gatt.disconnect();return}
   m.addEventListener('characteristicvaluechanged',e=>packet(e.target.value));step='subscribing to data';await m.startNotifications();
   demo(false);for(const k in stat)if(!GK.includes(k))delete stat[k];cnt=0;raw.clear();
   step='requesting signals';await allow();log('Connected, signals requested');
-  live=true;pst(`Profile loaded: ${Object.keys(MAP.ch).length} signals`);$('src').textContent='Live: '+(dev.name||'CAN box');$('ble').textContent='Disconnect CAN';$('play').hidden=true;$('scan').hidden=false;
+  live=true;document.body.classList.add('live');document.body.classList.toggle('full',!!gdev);pst(`Profile loaded: ${Object.keys(MAP.ch).length} signals`);$('src').textContent='Live: '+(dev.name||'CAN box');$('ble').textContent='Disconnect CAN';$('play').hidden=true;$('scan').hidden=false;
   const d=dev;setTimeout(async()=>{if(!live||dev!==d)return;log('First 3 s: '+cnt+' packets');if(cnt===0&&!scan){log('No data, requesting every signal instead');try{await filt.writeValue(new Uint8Array([1,0,50]))}catch(e){log('Failed: '+e.message)}
    setTimeout(()=>{if(live&&dev===d){log('After 6 s: '+cnt+' packets');if(!cnt)$('src').textContent='Connected, but no data received'}},3000)}},3000);
   try{await navigator.wakeLock?.request('screen')}catch{}try{navigator.bluetooth.setScreenDimEnabled?.(true)}catch{}
@@ -245,9 +307,11 @@ function fixAt(lat,lon,tow,v,h){const q=POS,n={lat,lon,tow,v,h,at:performance.no
  if(run){const l=run.tr.at(-1);if(run.d-l[0]>=10)run.tr.push([Math.round(run.d),Math.round(since(tow,run.t0))])}}
 function delta(){const T=tcur?.tr;if(!run||!T||T.length<2||run.d<30)return null;let i=1;while(i<T.length-1&&T[i][0]<run.d)i++;const[a,x]=T[i-1],[b,y]=T[i];if(run.d>T.at(-1)[0]+200)return null;return since(POS.tow,run.t0)-(x+(y-x)*Math.min(1,(run.d-a)/((b-a)||1)))}
 const ready=t=>t.pts.some(p=>p.role==='lap')||t.pts.some(p=>p.role==='start')&&t.pts.some(p=>p.role==='finish');
-function tdraw(){$('tim').hidden=!tcur;if(!tcur)return;const b=best(tcur),fresh=POS&&performance.now()-POS.at<2000;
- $('tnow').textContent=run&&POS?lt(since(POS.tow,run.t0)+Math.min(2000,performance.now()-POS.at)):tlast?lt(tlast.ms):'0:00.00';
- const d=run?(run.su>performance.now()?run.sd:fresh?delta():null):tlast?.gain;$('tdel').textContent=d==null?'':sg(d);$('tdel').className=d==null?'':d<0?'up':'dn';
+function tdraw(){$('tim').hidden=!tcur;const b=best(tcur),fresh=POS&&performance.now()-POS.at<2000;
+ const now=!tcur?'–':run&&POS?lt(since(POS.tow,run.t0)+Math.min(2000,performance.now()-POS.at)):tlast?lt(tlast.ms):'0:00.00';
+ const d=!tcur?null:run?(run.su>performance.now()?run.sd:fresh?delta():null):tlast?.gain;
+ if(E.dl){put(E.dl.firstChild,!tcur?'Choose a track':run?(fresh?'Delta to best':'No GPS'):tlast?'Last run':!ready(tcur)?'Add points':fresh?'Ready to start':'Needs Dragy');put(E.dl.lastChild,d==null?'–':sg(d));E.dl.className='d c'+(d==null?'':d<0?' up':' dn');put(E.tm[0],now);put(E.tm[1],b?lt(b.ms):'–')}
+ if(!tcur)return;$('tnow').textContent=now;$('tdel').textContent=d==null?'':sg(d);$('tdel').className=d==null?'':d<0?'up':'dn';
  $('tinf').textContent=tcur.name+(ready(tcur)?run?(fresh?'':', no GPS'):!fresh?', needs Dragy GPS':', waiting for the start line':', add timing points')+(b?`. Best ${lt(b.ms)}`:'')}
 setInterval(tdraw,50);
 const ROLE={start:'Start',split:'Split',finish:'Finish',lap:'Lap line'};
@@ -299,7 +363,7 @@ async function dragy(){if(gdev){gdev.gatt.disconnect();return}
   d.addEventListener('gattserverdisconnected',()=>{if(gdev===d){log('Dragy disconnected');goff('Dragy disconnected')}},{once:true});
   step='connecting';const g=await d.gatt.connect();step='finding the Dragy service';const s=await g.getPrimaryService(sv);
   step='subscribing to data';const m=await s.getCharacteristic(U(0xfd02));m.addEventListener('characteristicvaluechanged',e=>ubx(e.target.value));await m.startNotifications();
-  gdev=d;G.on=1;$('dgy').textContent='Disconnect Dragy';gstat('Dragy: connected, waiting for data');
+  gdev=d;G.on=1;if(live)document.body.classList.add('full');$('dgy').textContent='Disconnect Dragy';gstat('Dragy: connected, waiting for data');
   try{const h=await s.getCharacteristic(U(0xfd03)),c=await h.readValue(),a=c.getUint8(0),b=c.getUint8(1);await h.writeValue(new Uint8Array([a,b,a^b,a&b]));log('Dragy handshake done')}catch(e){log('Dragy handshake failed: '+(e.message||e))}
   try{const q=await s.getCharacteristic(U(0xfd04)),rd=async()=>{if(gdev!==d)return;try{const v=(await q.readValue()).getUint8(1);if(v<=100)track('gbat',v)}catch{}setTimeout(rd,30000)};rd()}catch{}
   setTimeout(()=>{if(gdev===d){log(G.t?'Dragy data OK':'Dragy sent no data in 4 s');if(!G.t)gstat('Dragy: connected, but no data received')}},4000);
@@ -309,16 +373,18 @@ if(navigator.bluetooth){$('dgy').hidden=false;$('dgy').onclick=dragy;$('ble').hi
 $('scan').onclick=async()=>{scan=!scan;raw.clear();if(scan)$('raw').textContent='Waiting for data…';$('scan').textContent=scan?'Stop scan':'Scan all signals';try{await allow()}catch(e){$('raw').textContent='Scan failed: '+e.message}};
 setInterval(()=>{if(!scan){$('raw').textContent='';return}if(!raw.size)return;$('raw').textContent=[...raw].sort((a,b)=>a[0]-b[0]).map(([i,d])=>{const h=[];for(let k=4;k<d.byteLength;k++)h.push(d.getUint8(k).toString(16).padStart(2,'0'));const f=[];for(let k=4;k+4<=d.byteLength;k+=4)f.push(d.getFloat32(k).toPrecision(5));return`0x${i.toString(16)}  ${h.join(' ')}  ${f.join('  ')}`}).join('\n')},500);
 function rows(){$('rows').replaceChildren(...S.tiles.map((t,i)=>{const c=CH[t.c],e=document.createElement('div');e.className='r';
- e.innerHTML=`<label><input type="checkbox" id="on-${t.c}" ${t.on?'checked':''}>${c.n}</label><button aria-label="Move ${c.n} up" ${i?'':'disabled'}>↑</button><button aria-label="Move ${c.n} down" ${i<S.tiles.length-1?'':'disabled'}>↓</button><div class="o" ${t.on?'':'hidden style="display:none"'}><label ${c.q?'style="display:none"':''}>Style <select id="s-${t.c}"><option value="num">Number</option><option value="bar">Bar</option><option value="trend">Trend</option></select></label><label>Warn above <input type="number" id="w-${t.c}" placeholder="None" value="${t.w??''}"></label></div>`;
+ e.innerHTML=`<label><input type="checkbox" id="on-${t.c}" ${t.on?'checked':''}>${c.n}</label><button aria-label="Move ${c.n} up" ${i?'':'disabled'}>↑</button><button aria-label="Move ${c.n} down" ${i<S.tiles.length-1?'':'disabled'}>↓</button><div class="o" ${t.on?'':'hidden style="display:none"'}><label ${S.look!=='race'?'style="display:none"':''}>Style <select id="s-${t.c}"><option value="num">Number</option><option value="bar">Bar</option><option value="trend">Trend</option></select></label><label>Warn above <input type="number" id="w-${t.c}" placeholder="None" value="${t.w??''}"></label></div>`;
  const[u,d]=e.querySelectorAll('button'),mv=k=>{S.tiles.splice(i+k,0,S.tiles.splice(i,1)[0]);done(true)};u.onclick=()=>mv(-1);d.onclick=()=>mv(1);
  e.querySelector('[type=checkbox]').onchange=v=>{t.on=v.target.checked;done(true)};const s=e.querySelector('select');s.value=t.s;s.onchange=()=>{t.s=s.value;done()};
  e.querySelector('[type=number]').onchange=v=>{t.w=v.target.value===''?null:+v.target.value;done()};return e}))}
 function done(r){save();if(r)rows();build()}
-function open(){rows();$('red').value=S.red;$('shift').value=S.shift}
+function open(){rows();$('look').value=S.look;$('theme').value=S.theme;$('thm').hidden=S.look!=='minimal';for(const k of['time','trace','tyres'])$('b-'+k).checked=S[k];$('red').value=S.red;$('shift').value=S.shift}
 $('set').onclick=()=>{open();$('dlg').showModal()};$('go').onclick=()=>$('dlg').close();
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
-for(const k of['red','shift'])$(k).onchange=e=>{const v=+e.target.value;if(v>=1000&&v<=MAX){S[k]=v;save();dial();draw(true)}else e.target.value=S[k]};
-$('reset').onclick=()=>{S=def();dial();done();open()};
+for(const k of['look','theme'])$(k).onchange=e=>{S[k]=e.target.value;$('thm').hidden=S.look!=='minimal';done(true)};
+for(const k of['time','trace','tyres'])$('b-'+k).onchange=e=>{S[k]=e.target.checked;done()};
+for(const k of['red','shift'])$(k).onchange=e=>{const v=+e.target.value;if(v>=1000&&v<=MAX){S[k]=v;done()}else e.target.value=S[k]};
+$('reset').onclick=()=>{S=def();done();open()};
 $('copy').onclick=async()=>{const t=ROW.map(([k,n,u,d])=>`${n}\t${fx(val(k),d)}\t${fx(stat[k]?.[0],d)}\t${fx(stat[k]?.[1],d)}\t${stat[k]?.[2]??0} packets\t${hz(k)} Hz`).join('\n')+'\n\n'+logs.join('\n')+'\nReceived '+cnt+' packets\n'+$('raw').textContent;try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy failed, take a screenshot'}setTimeout(()=>$('copy').textContent='Copy data',2000)};
 // Recorder: starts by itself on connect. Every value at 10 Hz as CSV, no coordinates, saved every 5 s in IndexedDB.
 let R=null,off10=null,recOff=false,sel=null,stx='',list=[],darm=-1e9,note='',dbp;
@@ -369,5 +435,5 @@ pui();
 twice($('tclr'),()=>{tcur.runs=[];delete tcur.tr;tlast=run=null;tsave();tui()});
 twice($('tdel1'),()=>{TK=TK.filter(t=>t!==tcur);tcur=run=tlast=null;tsave();tui()});
 $('play').onclick=()=>demo(!playing);
-view(true);dial();build();requestAnimationFrame(t=>{last=t;loop(t)});
+build();let v0='dash';try{v0=localStorage.getItem('mx5view')||(MAP?'dash':'table')}catch{}view(v0==='table');requestAnimationFrame(t=>{last=t;loop(t)});
 }</script></body></html>
