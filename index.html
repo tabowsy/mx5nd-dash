@@ -36,7 +36,7 @@ body:not(.table) #tbl,.table #tach,.table #tiles,.table #play,.table #set{displa
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{font-size:14px;font-weight:500;color:var(--dim)}th,td{text-align:right;padding:3px 0;border-bottom:1px solid #2a2826}
 th:first-child,td:first-child{text-align:left}td{font-size:17px;color:var(--dim)}td:first-child{color:var(--ink)}td:nth-child(2){font-size:21px;font-weight:600;color:var(--ink)}
-#zero{margin:12px 0 8px}
+th:nth-child(n+3),td:nth-child(n+3){padding-left:10px}th:last-child,td:last-child{min-width:38px}#zero{margin:12px 0 8px}
 dialog{border:0;border-radius:16px;background:#161514;color:var(--ink);width:min(620px,calc(100vw - 24px));max-height:88vh;padding:18px 16px;overflow:auto}
 dialog::backdrop{background:#000a}
 dialog h1{font-size:24px;margin:0 0 4px}dialog h3{font-size:18px;margin:20px 0 6px}
@@ -60,7 +60,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red)
 <header><span id="src">Not connected</span><span id="gst" hidden></span><span id="pst" role="status" hidden></span><button id="imp">Import profile</button><input id="pf" type="file" hidden><button id="ble" hidden>Connect CAN</button><button id="dgy" hidden>Connect Dragy</button><button id="play">Demo</button><button id="set">Customize</button><button id="trk">Timing</button><button id="view">Dashboard</button><div id="tim" hidden><b id="tnow">–</b><span id="tdel"></span><span id="tinf"></span></div></header>
 <svg id="tach" viewBox="0 0 400 350" role="img" aria-label="Tachometer and gear"></svg>
 <main id="tiles"></main>
-<section id="tbl"><div class="f" id="recbox" hidden><button id="rec">Start recording</button><span id="rst"></span></div><div class="f" id="recs" hidden><select id="rsel" aria-label="Recording"></select><button id="share">Share</button><button id="rcopy">Copy</button><button id="rdel">Delete</button></div><table><thead><tr><th>Signal</th><th>Now</th><th>Min</th><th>Max</th></tr></thead><tbody id="tb"></tbody></table><button id="zero">Reset min/max</button><div id="scanbox" hidden><div class="f"><button id="any">Show all devices</button><button id="scan" hidden>Scan all signals</button><button id="copy">Copy data</button></div><pre id="log"></pre><pre id="raw"></pre></div></section>
+<section id="tbl"><div class="f" id="recbox" hidden><button id="rec">Start recording</button><span id="rst"></span></div><div class="f" id="recs" hidden><select id="rsel" aria-label="Recording"></select><button id="share">Share</button><button id="rcopy">Copy</button><button id="rdel">Delete</button></div><table><thead><tr><th>Signal</th><th>Now</th><th>Min</th><th>Max</th><th>Hz</th></tr></thead><tbody id="tb"></tbody></table><button id="zero">Reset min/max</button><div id="scanbox" hidden><div class="f"><button id="any">Show all devices</button><button id="scan" hidden>Scan all signals</button><button id="copy">Copy data</button></div><pre id="log"></pre><pre id="raw"></pre></div></section>
 </div>
 <div id="hud" role="status" aria-live="polite"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b></b><span></span></div>
 <dialog id="tdl" aria-labelledby="tt"><h1 id="tt">Timing</h1><p>Uses the Dragy position. Run times stay on this phone.</p>
@@ -159,11 +159,15 @@ function loop(t){const dt=Math.min(t-last,200);last=t;
 const U=n=>`0000${n.toString(16).padStart(4,'0')}-0000-1000-8000-00805f9b34fb`;
 const ROW=[['rpm','Engine speed','rpm',0],['spd','Speed','km/h',1],['gspd','GPS speed','km/h',1],['gdif','Car minus GPS','km/h',1],['gear','Gear','0=N, -1=R',0],['thr','Throttle','%',1],['brk','Brake','%',1],['cth','Clutch','%',1],['str','Steering angle','°',1],['hbk','Handbrake','%',0],['clt','Coolant temp','°C',0],['iat','Intake air temp','°C',0],['amb','Outside temp','°C',1],['afr','Air-fuel ratio','',2],['ign','Ignition timing','°',1],
  ...['FL','FR','RL','RR'].map((n,i)=>['tp'+i,n+' tyre pressure','psi',1]),...['FL','FR','RL','RR'].map((n,i)=>['tt'+i,n+' tyre temp','°C',0]),
- ['gsat','GPS satellites','',0],['gacc','GPS accuracy','m',1],['galt','GPS altitude','m',0],['ghdg','GPS heading','°',0],['grate','GPS update rate','Hz',0],['gbat','Dragy battery','%',0]];
+ ['gsat','GPS satellites','',0],['gacc','GPS accuracy','m',1],['galt','GPS altitude','m',0],['ghdg','GPS heading','°',0],['gbat','Dragy battery','%',0]];
+// Hz column: how many values of each signal really arrived per second, over the last 3 s
+const got={},rate={};let gotAt=performance.now();
+setInterval(()=>{const now=performance.now(),dt=(now-gotAt)/1000;gotAt=now;for(const k in got){const w=rate[k]??=[];w.push([got[k],dt]);if(w.length>3)w.shift();got[k]=0}},1000);
+const hz=k=>{const w=rate[k];if(!w||val(k)==null)return'–';let n=0,t=0;for(const[a,b]of w){n+=a;t+=b}const r=n/t;return n===0?'–':r<9.95?r.toFixed(1):String(Math.round(r))};
 const stat={},fx=(v,d)=>v==null?'–':(+v.toFixed(d)||0).toFixed(d);
-$('tb').innerHTML=ROW.map(([k,n,u])=>`<tr><td>${n}${u?` <small>${u}</small>`:''}</td><td>–</td><td>–</td><td>–</td></tr>`).join('');
+$('tb').innerHTML=ROW.map(([k,n,u])=>`<tr><td>${n}${u?` <small>${u}</small>`:''}</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>`).join('');
 const TR=[...$('tb').rows];
-setInterval(()=>{if(document.body.classList.contains('table'))ROW.forEach(([k,,,d],i)=>{const c=TR[i].cells,t=stat[k];c[1].textContent=fx(val(k),d);c[2].textContent=fx(t?.[0],d);c[3].textContent=fx(t?.[1],d)})},150);
+setInterval(()=>{if(document.body.classList.contains('table'))ROW.forEach(([k,,,d],i)=>{const c=TR[i].cells,t=stat[k];c[1].textContent=fx(val(k),d);c[2].textContent=fx(t?.[0],d);c[3].textContent=fx(t?.[1],d);c[4].textContent=hz(k)})},150);
 const view=t=>{document.body.classList.toggle('table',t);$('view').textContent=t?'Dashboard':'Data table';if(t&&playing)demo(false)};
 $('view').onclick=()=>view(!document.body.classList.contains('table'));
 $('zero').onclick=()=>{for(const k in stat)delete stat[k]};
@@ -171,7 +175,7 @@ let dev,filt,scan=false,cnt=0;const raw=new Map(),logs=[];
 const log=m=>{logs.push(new Date().toTimeString().slice(0,8)+' '+m);if(logs.length>40)logs.shift();$('log').textContent=logs.join('\n')};
 function packet(dv){if(dv.byteLength<5)return;const id=dv.getUint32(0,true),n=dv.byteLength-4;
  cnt++;raw.set(id,dv);
- for(const k in MAP?.ch){const c=MAP.ch[k];if(c.id!==id||c.o+(c.i16?2:4)>n)continue;let v=c.i16?dv.getInt16(4+c.o):dv.getFloat32(4+c.o)*(UNIT[k]||1);if(c.i16&&v===-32768)v=NaN;if(Number.isFinite(v)){V[k]=v;seen[k]=performance.now();const t=stat[k]??=[v,v,0];if(v<t[0])t[0]=v;if(v>t[1])t[1]=v;t[2]++}}}
+ for(const k in MAP?.ch){const c=MAP.ch[k];if(c.id!==id||c.o+(c.i16?2:4)>n)continue;let v=c.i16?dv.getInt16(4+c.o):dv.getFloat32(4+c.o)*(UNIT[k]||1);if(c.i16&&v===-32768)v=NaN;if(Number.isFinite(v)){V[k]=v;seen[k]=performance.now();got[k]=(got[k]||0)+1;const t=stat[k]??=[v,v,0];if(v<t[0])t[0]=v;if(v>t[1])t[1]=v;t[2]++}}}
 async function allow(){if(scan)return filt.writeValue(new Uint8Array([1,0,100]));
  await filt.writeValue(new Uint8Array([0]));
  const ids=new Map();for(const k in MAP.ch){const f=['rpm','thr','gear','brk'].includes(k)?50:200,i=MAP.ch[k].id;ids.set(i,Math.min(f,ids.get(i)??f))}
@@ -271,7 +275,7 @@ let tarm=[0,''];const twice=(b,fn)=>b.onclick=()=>{if(tarm[1]===b.id&&performanc
 // Dragy: service FD00, FD03 challenge/reply, FD02 u-blox NAV-PVT stream, FD04 battery
 let gdev=null,buf=[],gn=0,gt0=0;
 const gstat=m=>{$('gst').hidden=!m;$('gst').textContent=m};
-const track=(k,v)=>{G[k]=v;const t=stat[k]??=[v,v,0];if(v<t[0])t[0]=v;if(v>t[1])t[1]=v;t[2]++};
+const track=(k,v)=>{G[k]=v;got[k]=(got[k]||0)+1;const t=stat[k]??=[v,v,0];if(v<t[0])t[0]=v;if(v>t[1])t[1]=v;t[2]++};
 function ubx(dv){for(let i=0;i<dv.byteLength;i++)buf.push(dv.getUint8(i));
  for(;;){let i=0;while(i<buf.length&&!(buf[i]===0xb5&&(i+1===buf.length||buf[i+1]===0x62)))i++;if(i)buf.splice(0,i);
   if(buf.length<8)return;const len=buf[4]|buf[5]<<8;if(len>1000){buf.splice(0,2);continue}if(buf.length<len+8)return;
@@ -315,7 +319,7 @@ $('set').onclick=()=>{open();$('dlg').showModal()};$('go').onclick=()=>$('dlg').
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
 for(const k of['red','shift'])$(k).onchange=e=>{const v=+e.target.value;if(v>=1000&&v<=MAX){S[k]=v;save();dial();draw(true)}else e.target.value=S[k]};
 $('reset').onclick=()=>{S=def();dial();done();open()};
-$('copy').onclick=async()=>{const t=ROW.map(([k,n,u,d])=>`${n}\t${fx(val(k),d)}\t${fx(stat[k]?.[0],d)}\t${fx(stat[k]?.[1],d)}\t${stat[k]?.[2]??0} packets`).join('\n')+'\n\n'+logs.join('\n')+'\nReceived '+cnt+' packets\n'+$('raw').textContent;try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy failed, take a screenshot'}setTimeout(()=>$('copy').textContent='Copy data',2000)};
+$('copy').onclick=async()=>{const t=ROW.map(([k,n,u,d])=>`${n}\t${fx(val(k),d)}\t${fx(stat[k]?.[0],d)}\t${fx(stat[k]?.[1],d)}\t${stat[k]?.[2]??0} packets\t${hz(k)} Hz`).join('\n')+'\n\n'+logs.join('\n')+'\nReceived '+cnt+' packets\n'+$('raw').textContent;try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent='Copy failed, take a screenshot'}setTimeout(()=>$('copy').textContent='Copy data',2000)};
 // Recorder: starts by itself on connect. Every value at 10 Hz as CSV, no coordinates, saved every 5 s in IndexedDB.
 let R=null,off10=null,recOff=false,sel=null,stx='',list=[],darm=-1e9,note='',dbp;
 const HEAD='t,'+ROW.map(r=>r[0]).join(',')+'\n';
