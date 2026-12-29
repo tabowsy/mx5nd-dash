@@ -30,7 +30,7 @@ button{cursor:pointer}button:disabled{opacity:.35}
 .t svg{width:100%;height:30px;display:block}
 .t.hot{background:var(--red)}.t.hot h2,.t.hot small{color:#fff}.t.hot .b i{background:#fff}
 .shift #tach .face{fill:var(--red)}
-header{flex-wrap:wrap}#src,#gst,#pst{flex:1 0 100%}#pst{color:#5fd38a}#pst.bad{color:#ff7a6b}#gst{color:var(--ink)}
+header{flex-wrap:wrap}#src,#gst,#pst{flex:1 0 100%}#pst{color:var(--ink)}#pst.bad{color:#ff7a6b}#gst{color:var(--ink)}
 body:not(.table) #tbl,.table #tach,.table #tiles,.table #play,.table #set{display:none}
 .table #app{display:block;height:auto}#tbl{max-width:640px;margin-top:8px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -183,7 +183,7 @@ async function connect(any){if(live){dev.gatt.disconnect();return}
   m.addEventListener('characteristicvaluechanged',e=>packet(e.target.value));step='subscribing to data';await m.startNotifications();
   demo(false);for(const k in stat)if(!GK.includes(k))delete stat[k];cnt=0;raw.clear();
   step='requesting signals';await allow();log('Connected, signals requested');
-  live=true;pst(`✓ Profile loaded: ${Object.keys(MAP.ch).length} signals`);$('src').textContent='Live: '+(dev.name||'CAN box');$('ble').textContent='Disconnect CAN';$('play').hidden=true;$('scan').hidden=false;
+  live=true;pst(`Profile loaded: ${Object.keys(MAP.ch).length} signals`);$('src').textContent='Live: '+(dev.name||'CAN box');$('ble').textContent='Disconnect CAN';$('play').hidden=true;$('scan').hidden=false;
   const d=dev;setTimeout(async()=>{if(!live||dev!==d)return;log('First 3 s: '+cnt+' packets');if(cnt===0&&!scan){log('No data, requesting every signal instead');try{await filt.writeValue(new Uint8Array([1,0,50]))}catch(e){log('Failed: '+e.message)}
    setTimeout(()=>{if(live&&dev===d){log('After 6 s: '+cnt+' packets');if(!cnt)$('src').textContent='Connected, but no data received'}},3000)}},3000);
   try{await navigator.wakeLock?.request('screen')}catch{}try{navigator.bluetooth.setScreenDimEnabled?.(true)}catch{}
@@ -276,7 +276,7 @@ if(navigator.bluetooth||indexedDB){$('recbox').hidden=false;(async()=>{
  await rload()})()}
 let hudT;function hud(title,text,bad){const h=$('hud');h.querySelector('path').setAttribute('d',bad?'M14 14L34 34M34 14L14 34':'M10 25L20 35L38 14');h.querySelector('b').textContent=title;h.querySelector('span').textContent=text;h.classList.add('on');clearTimeout(hudT);hudT=setTimeout(()=>h.classList.remove('on'),bad?4000:2000)}
 function pst(m,bad){$('pst').hidden=!m;$('pst').textContent=m;$('pst').classList.toggle('bad',!!bad)}
-function pui(fresh){pst(MAP?`✓ Profile ${fresh?'imported':'loaded'}: ${Object.keys(MAP.ch).length} signals`+(fresh?'. Now tap Connect CAN':''):'');$('imp').hidden=!!MAP;$('pbox').hidden=!MAP;$('pname').textContent=MAP?`${MAP.name} (${Object.keys(MAP.ch).length} signals)`:'';if(!live&&!playing)$('src').textContent=MAP?'Not connected':'Import your vehicle profile (.rcz) to read the car'}
+function pui(fresh){pst(MAP?`Profile ${fresh?'imported':'loaded'}: ${Object.keys(MAP.ch).length} signals`+(fresh?'. Now tap Connect CAN':''):'');$('imp').hidden=!!MAP;$('pbox').hidden=!MAP;$('pname').textContent=MAP?`${MAP.name} (${Object.keys(MAP.ch).length} signals)`:'';if(!live&&!playing)$('src').textContent=MAP?'Not connected':'Import your vehicle profile (.rcz) to read the car'}
 $('imp').onclick=()=>$('pf').click();
 $('pf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{MAP=await profile(f);let kept=true;try{localStorage.setItem('mx5map',JSON.stringify(MAP))}catch{kept=false}log('Profile imported: '+Object.keys(MAP.ch).length+' signals'+(kept?'':', not saved'));pui(true);hud('Profile imported',Object.keys(MAP.ch).length+' signals');if(!kept)pst('Profile works now, but this browser could not save it',true)}catch(x){pst('Import failed: '+(x.message||x),true);hud('Import failed',String(x.message||x),true)}};
 $('pdel').onclick=()=>{if(live)dev.gatt.disconnect();MAP=null;try{localStorage.removeItem('mx5map')}catch{}for(const o of[V,seen,stat])for(const k in o)delete o[k];raw.clear();$('dlg').close();pui()};
