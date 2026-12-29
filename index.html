@@ -46,7 +46,7 @@ dialog p{margin:0 0 8px;color:var(--dim);max-width:60ch}
 input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red);flex:none}
 .o{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 .o label{gap:6px;color:var(--dim)}input[type=number]{width:92px}
-.f{display:flex;flex-wrap:wrap;gap:8px 20px}#hud{position:fixed;z-index:9;left:50%;top:50%;width:min(230px,70vw);padding:24px 20px;border-radius:20px;background:rgba(58,56,54,.72);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);text-align:center;transform:translate(-50%,-50%) scale(.94);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,transform .2s,visibility .2s}#hud.on{opacity:1;visibility:visible;transform:translate(-50%,-50%)}#hud svg{width:56px;height:56px;display:block;margin:0 auto 10px}#hud b{display:block;font-size:19px;font-weight:600}#hud span{display:block;margin-top:4px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}@media(prefers-reduced-motion:reduce){#hud{transition:none}}#recbox,#recs{align-items:center;margin-bottom:10px}#rst{min-width:0}pre{margin-top:10px!important}[hidden]{display:none!important}
+.f{display:flex;flex-wrap:wrap;gap:8px 20px}#hud{position:fixed;z-index:9;left:50%;top:50%;width:min(230px,70vw);padding:24px 20px;border-radius:20px;background:rgba(58,56,54,.72);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);text-align:center;transform:translate(-50%,-50%) scale(.94);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,transform .2s,visibility .2s}#hud.on{opacity:1;visibility:visible;transform:translate(-50%,-50%)}#hud svg{width:56px;height:56px;display:block;margin:0 auto 10px}#hud b{display:block;font-size:19px;font-weight:600}#hud span{display:block;margin-top:4px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}@media(prefers-reduced-motion:reduce){#hud{transition:none}}#tim{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;font-variant-numeric:tabular-nums}#tnow{font-size:44px;line-height:1.05;font-weight:600}#tdel{font-size:26px;font-weight:600}#tdel.up{color:#5fd38a}#tdel.dn{color:#ff7a6b}#tinf{color:var(--dim)}#tpts .r{grid-template-columns:minmax(0,1fr) auto}#truns{font-variant-numeric:tabular-nums}#truns p{color:var(--ink);margin:0 0 4px}#tgo{background:var(--red)}#recbox,#recs{align-items:center;margin-bottom:10px}#rst{min-width:0}pre{margin-top:10px!important}[hidden]{display:none!important}
 .end{display:flex;justify-content:space-between;gap:8px;margin-top:18px}
 #go{background:var(--red)}
 #raw,#log{overflow-x:auto;font:13px/1.6 ui-monospace,monospace;white-space:pre;margin:0}
@@ -57,12 +57,19 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red)
 @media(max-height:460px){.t p{font-size:36px}#tiles{grid-auto-rows:minmax(84px,1fr)}.t{padding:8px 12px}#app{gap:6px;padding-block:6px}}
 </style></head><body>
 <div id="app">
-<header><span id="src">Not connected</span><span id="gst" hidden></span><span id="pst" role="status" hidden></span><button id="imp">Import profile</button><input id="pf" type="file" hidden><button id="ble" hidden>Connect CAN</button><button id="dgy" hidden>Connect Dragy</button><button id="play">Demo</button><button id="set">Customize</button><button id="view">Dashboard</button></header>
+<header><span id="src">Not connected</span><span id="gst" hidden></span><span id="pst" role="status" hidden></span><button id="imp">Import profile</button><input id="pf" type="file" hidden><button id="ble" hidden>Connect CAN</button><button id="dgy" hidden>Connect Dragy</button><button id="play">Demo</button><button id="set">Customize</button><button id="trk">Timing</button><button id="view">Dashboard</button><div id="tim" hidden><b id="tnow">–</b><span id="tdel"></span><span id="tinf"></span></div></header>
 <svg id="tach" viewBox="0 0 400 350" role="img" aria-label="Tachometer and gear"></svg>
 <main id="tiles"></main>
 <section id="tbl"><div class="f" id="recbox" hidden><button id="rec">Start recording</button><span id="rst"></span></div><div class="f" id="recs" hidden><select id="rsel" aria-label="Recording"></select><button id="share">Share</button><button id="rcopy">Copy</button><button id="rdel">Delete</button></div><table><thead><tr><th>Signal</th><th>Now</th><th>Min</th><th>Max</th></tr></thead><tbody id="tb"></tbody></table><button id="zero">Reset min/max</button><div id="scanbox" hidden><div class="f"><button id="any">Show all devices</button><button id="scan" hidden>Scan all signals</button><button id="copy">Copy data</button></div><pre id="log"></pre><pre id="raw"></pre></div></section>
 </div>
 <div id="hud" role="status" aria-live="polite"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b></b><span></span></div>
+<dialog id="tdl" aria-labelledby="tt"><h1 id="tt">Timing</h1><p>Uses the Dragy position. Run times stay on this phone.</p>
+<div class="f"><select id="tsel" aria-label="Track"></select><button id="timp">Import track (.rcz)</button><input id="tf" type="file" hidden><button id="tnew">New track</button></div>
+<div id="ted" hidden><h3>Timing points</h3><p id="thint"></p><div id="tpts"></div>
+<div class="f"><button data-add="start">Start here</button><button data-add="split">Split here</button><button data-add="finish">Finish here</button><button data-add="lap">Lap line here</button></div><p id="tmsg" role="status"></p>
+<h3>Runs</h3><div id="truns"></div>
+<h3>This track</h3><div class="f"><label>Name <input id="tname" type="text" maxlength="40"></label><button id="trev">Add reversed copy</button><button id="tclr">Clear runs</button><button id="tdel1">Delete track</button></div></div>
+<div class="end"><span></span><button id="tgo">Done</button></div></dialog>
 <dialog id="dlg" aria-labelledby="dt"><h1 id="dt">Customize dashboard</h1><p>Settings are saved in this browser.</p>
 <h3>Tiles</h3><div id="rows"></div>
 <h3>Tachometer</h3><div class="f"><label>Redline <input id="red" type="number" step="100" min="2000" max="8000"></label><label>Shift light <input id="shift" type="number" step="100" min="1000" max="8000"></label></div>
@@ -95,11 +102,11 @@ const ALL={...CH,...HID};
 const RC={10024:'rpm',10071:'thr',1002:'brk',1003:'cth',1004:'gear',4:'spd',1001:'str',10026:'clt',10029:'iat',10031:'amb',1023:'afr',10028:'ign',1019:'hbk',197622:'tp0',164854:'tp1',132086:'tp2',99318:'tp3',197621:'tt0',164853:'tt1',132085:'tt2',99317:'tt3'};
 const UNIT={spd:3.6,tp0:.145037738,tp1:.145037738,tp2:.145037738,tp3:.145037738}; // m/s to km/h, kPa to psi
 let MAP=null;try{const m=JSON.parse(localStorage.getItem('mx5map'));if(m?.ch&&Object.keys(m.ch).length)MAP=m}catch{}
-async function unzip(b){const d=new DataView(b);let e=b.byteLength-22;while(e>=0&&d.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('not a .rcz file');
+async function unzip(b,want,missing){const d=new DataView(b);let e=b.byteLength-22;while(e>=0&&d.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('not a .rcz file');
  let p=d.getUint32(e+16,true);for(let n=d.getUint16(e+10,true);n--;){const m=d.getUint16(p+10,true),z=d.getUint32(p+20,true),l=d.getUint16(p+28,true),o=d.getUint32(p+42,true),name=new TextDecoder().decode(new Uint8Array(b,p+46,l));
-  if(/(^|\/)vehicleProfile\.json$/.test(name)){const q=o+30+d.getUint16(o+26,true)+d.getUint16(o+28,true),raw=new Blob([new Uint8Array(b,q,z)]);return m===0?raw.text():new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
-  p+=46+l+d.getUint16(p+30,true)+d.getUint16(p+32,true)}throw Error('no vehicle profile inside this file')}
-async function profile(file){const j=JSON.parse(await unzip(await file.arrayBuffer())),ch={};
+  if(name.split('/').pop()===want){const q=o+30+d.getUint16(o+26,true)+d.getUint16(o+28,true),raw=new Blob([new Uint8Array(b,q,z)]);return m===0?raw.text():new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
+  p+=46+l+d.getUint16(p+30,true)+d.getUint16(p+32,true)}throw Error(missing)}
+async function profile(file){const j=JSON.parse(await unzip(await file.arrayBuffer(),'vehicleProfile.json','no vehicle profile inside this file')),ch={};
  for(const c of j.customChannels||[]){const k=RC[c.channelId],q=String(c.equation).replace(/\s/g,'');let m;if(!k)continue;
   if(m=/^bytesToFloat\(raw,(\d+),4\)$/.exec(q))ch[k]={id:c.pid,o:+m[1]};else if(m=/^if\(bytesToInt\(raw,(\d+),2\)==-32768,NaN,bytesToInt\(raw,\1,2\)\)$/.exec(q))ch[k]={id:c.pid,o:+m[1],i16:1}}
  if(!Object.keys(ch).length)throw Error('no known signals in this profile');return{name:(j.info||[]).find(x=>x.infoId===2)?.value||file.name,ch}}
@@ -188,6 +195,79 @@ async function connect(any){if(live){dev.gatt.disconnect();return}
    setTimeout(()=>{if(live&&dev===d){log('After 6 s: '+cnt+' packets');if(!cnt)$('src').textContent='Connected, but no data received'}},3000)}},3000);
   try{await navigator.wakeLock?.request('screen')}catch{}try{navigator.bluetooth.setScreenDimEnabled?.(true)}catch{}
  }catch(e){log('Failed while '+step+': '+(e.message||e.name||e));try{dev?.gatt.disconnect()}catch{}off('Connection failed: '+step)}}
+// Timing: a point is a line across the road, square to its bearing. The moment the car crosses it is
+// interpolated between two GPS fixes with GPS time, so Bluetooth delay does not matter.
+// Built-in tracks. The Penbay start line comes from the RaceStudio 3 library via github.com/meowmachine/racing-track-maps-vector.
+const PRE=[
+ {"id":"ss1-up","name":"SS1上山","pts":[{"role":"start","lat":24.9515702,"lon":121.5678368,"brg":127.0,"w":50.0,"one":true},{"role":"finish","lat":24.9592115,"lon":121.620328,"brg":91.0,"w":50.0,"one":true}]},
+ {"id":"ss1-dn","name":"SS1下山","pts":[{"role":"start","lat":24.9592115,"lon":121.620328,"brg":271.0,"w":50.0,"one":true},{"role":"finish","lat":24.9515702,"lon":121.5678368,"brg":307.0,"w":50.0,"one":true}]},
+ {"id":"ss2-up","name":"SS2上山","pts":[{"role":"start","lat":24.946869,"lon":121.6490422,"brg":188.0,"w":50.0,"one":true},{"role":"finish","lat":24.9356028,"lon":121.6853955,"brg":115.0,"w":50.0,"one":true}]},
+ {"id":"ss2-dn","name":"SS2下山","pts":[{"role":"start","lat":24.9356028,"lon":121.6853955,"brg":292.0,"w":50.0,"one":true},{"role":"finish","lat":24.946869,"lon":121.6490422,"brg":9.0,"w":50.0,"one":true}]},
+ {"id":"ss3-up","name":"SS3上","pts":[{"role":"start","lat":24.9291858,"lon":121.708148,"brg":190.0,"w":50.0,"one":true},{"role":"finish","lat":24.8726243,"lon":121.7699652,"brg":98.0,"w":50.0,"one":true}]},
+ {"id":"ss3-dn","name":"SS3下","pts":[{"role":"start","lat":24.8726127,"lon":121.7700195,"brg":278.0,"w":50.0,"one":true},{"role":"finish","lat":24.9291618,"lon":121.708171,"brg":13.0,"w":50.0,"one":true}]},
+ {"id":"ss4-out","name":"SS4去","pts":[{"role":"start","lat":24.8676438,"lon":121.7824133,"brg":112.0,"w":50.0,"one":true},{"role":"finish","lat":24.8573327,"lon":121.7989698,"brg":118.0,"w":50.0,"one":true}]},
+ {"id":"ss4-back","name":"SS4回","pts":[{"role":"start","lat":24.8573327,"lon":121.7989698,"brg":298.0,"w":50.0,"one":true},{"role":"finish","lat":24.8676438,"lon":121.7824133,"brg":293.0,"w":50.0,"one":true}]},
+ {"id":"b31-up","name":"北31上山","pts":[{"role":"start","lat":25.0517657,"lon":121.7040153,"brg":78.0,"w":50.0,"one":true},{"role":"finish","lat":25.0263297,"lon":121.7372842,"brg":187.0,"w":50.0,"one":true}]},
+ {"id":"b31-dn","name":"北31下山","pts":[{"role":"start","lat":25.0263297,"lon":121.7372842,"brg":7.0,"w":50.0,"one":true},{"role":"finish","lat":25.0517657,"lon":121.7040153,"brg":258.0,"w":50.0,"one":true}]},
+ {"id":"b47-up","name":"北47 上山","pts":[{"role":"start","lat":24.9757697,"lon":121.653395,"brg":178.0,"w":50.0,"one":true},{"role":"split","lat":24.9697853,"lon":121.6484517,"brg":187.0,"w":50.0,"one":true},{"role":"split","lat":24.9594917,"lon":121.6476265,"brg":138.0,"w":50.0,"one":true},{"role":"split","lat":24.9621047,"lon":121.6450768,"brg":138.0,"w":20.0,"one":true},{"role":"finish","lat":24.9569387,"lon":121.6385413,"brg":216.0,"w":30.0,"one":true}]},
+ {"id":"b47-dn","name":"北47 下山","pts":[{"role":"start","lat":24.9569567,"lon":121.6385563,"brg":37.0,"w":30.0,"one":true},{"role":"split","lat":24.9697853,"lon":121.6484517,"brg":7.0,"w":50.0,"one":true},{"role":"split","lat":24.9594917,"lon":121.6476265,"brg":318.0,"w":50.0,"one":true},{"role":"split","lat":24.9621047,"lon":121.6450768,"brg":320.0,"w":20.0,"one":true},{"role":"finish","lat":24.975756,"lon":121.6533887,"brg":0.0,"w":30.0,"one":true}]},
+ {"id":"yj-out","name":"陽金去","pts":[{"role":"start","lat":25.1804953,"lon":121.549683,"brg":47.0,"w":50.0,"one":true},{"role":"finish","lat":25.1950948,"lon":121.5930272,"brg":241.0,"w":50.0,"one":true}]},
+ {"id":"yj-back","name":"陽金回","pts":[{"role":"start","lat":25.1950948,"lon":121.5930272,"brg":61.0,"w":50.0,"one":true},{"role":"finish","lat":25.1804953,"lon":121.549683,"brg":227.0,"w":50.0,"one":true}]},
+ {"id":"lihpao","name":"Lihpao-FIA","pts":[{"role":"lap","lat":24.3199263,"lon":120.6880348,"brg":229.0,"w":100.0,"one":true},{"role":"split","lat":24.3178303,"lon":120.6803318,"brg":7.0,"w":75.0,"one":true},{"role":"split","lat":24.3204735,"lon":120.6859602,"brg":71.0,"w":75.0,"one":true},{"role":"split","lat":24.3182673,"lon":120.6894617,"brg":269.0,"w":75.0,"one":true}]},
+ {"id":"penbay","name":"Penbay 大鵬灣","pts":[{"role":"lap","lat":22.4526143,"lon":120.481214,"brg":358.6,"w":42,"one":false}]}];
+let POS=null,TK=[],tcur=null,run=null,tlast=null;
+try{const t=JSON.parse(localStorage.getItem('mx5trk'));if(Array.isArray(t?.list)){TK=t.list;var tid=t.cur}}catch{}
+TK=[...PRE.map(p=>({runs:[],...(TK.find(t=>t.id===p.id)||p)})),...TK.filter(t=>!PRE.some(p=>p.id===t.id))];tcur=TK.find(x=>x.id===tid)||null;
+const tsave=()=>{try{localStorage.setItem('mx5trk',JSON.stringify({cur:tcur?.id,list:TK}))}catch{$('tmsg').textContent='Could not save on this phone'}};
+const lt=ms=>{if(ms==null)return'–';const c=Math.round(ms/10);return Math.floor(c/6000)+':'+String(Math.floor(c/100)%60).padStart(2,'0')+'.'+String(c%100).padStart(2,'0')};
+const sg=ms=>(ms<0?'−':'+')+(Math.abs(ms)/1000).toFixed(2);
+const best=t=>t?.runs.reduce((a,r)=>!a||r.ms<a.ms?r:a,null);
+const WEEK=604800000,since=(a,b)=>{const d=a-b;return d<-WEEK/2?d+WEEK:d};
+function cross(p,a,b){const k=111320,c=Math.cos(p.lat*Math.PI/180)*k,h=p.brg*Math.PI/180,sx=Math.sin(h),sy=Math.cos(h),
+  A=(a.lon-p.lon)*c,B=(a.lat-p.lat)*k,C=(b.lon-p.lon)*c,D=(b.lat-p.lat)*k,u=A*sx+B*sy,v=C*sx+D*sy;
+ if(!(u<0&&v>=0||!p.one&&u>=0&&v<0))return null;const f=u/(u-v),x=A+(C-A)*f,y=B+(D-B)*f;return Math.abs(x*sy-y*sx)<=p.w/2?f:null}
+function begin(tow){run={t0:tow,d:0,sp:[],tr:[[0,0]]}}
+function end(tow){const ms=Math.round(since(tow,run.t0)),b=best(tcur),r={ms,at:Date.now(),sp:run.sp};r.gain=b?ms-b.ms:null;
+ if(!b||ms<b.ms){tcur.tr=[...run.tr,[Math.round(run.d),ms]]}tcur.runs.unshift(r);const keep=best(tcur);tcur.runs=tcur.runs.slice(0,50);if(!tcur.runs.includes(keep))tcur.runs.push(keep);
+ tlast=r;run=null;tsave();log('Run finished: '+lt(ms));hud(lt(ms),b?(ms<b.ms?'New best, ':'')+sg(ms-b.ms):'First run');if($('tdl').open)tui()}
+function fixAt(lat,lon,tow,v,h){const q=POS,n={lat,lon,tow,v,h,at:performance.now()};POS=n;if(!q||!tcur)return;const dt=since(tow,q.tow);if(dt<=0||dt>1500)return;const step=(q.v+v)/2*dt/1000;
+ const hit=[];for(const p of tcur.pts){const f=cross(p,q,n);if(f!=null)hit.push([f,p])}hit.sort((a,b)=>a[0]-b[0]);
+ if(run)run.d+=step;
+ for(const[f,p]of hit){const t=q.tow+dt*f,late=step*(1-f);if(p.role==='start'){begin(t);run.d=late}
+  else if(run&&since(t,run.t0)<3000)continue;
+  else if(p.role==='lap'){if(run){run.d-=late;end(t)}begin(t);run.d=late}
+  else if(run&&p.role==='split'){const i=tcur.pts.filter(x=>x.role==='split').indexOf(p);if(run.sp[i]==null){run.sp[i]=Math.round(since(t,run.t0));const o=best(tcur)?.sp[i];if(o!=null){run.sd=run.sp[i]-o;run.su=performance.now()+4000}}}
+  else if(run&&p.role==='finish'){run.d-=late;end(t)}}
+ if(run){const l=run.tr.at(-1);if(run.d-l[0]>=10)run.tr.push([Math.round(run.d),Math.round(since(tow,run.t0))])}}
+function delta(){const T=tcur?.tr;if(!run||!T||T.length<2||run.d<30)return null;let i=1;while(i<T.length-1&&T[i][0]<run.d)i++;const[a,x]=T[i-1],[b,y]=T[i];if(run.d>T.at(-1)[0]+200)return null;return since(POS.tow,run.t0)-(x+(y-x)*Math.min(1,(run.d-a)/((b-a)||1)))}
+const ready=t=>t.pts.some(p=>p.role==='lap')||t.pts.some(p=>p.role==='start')&&t.pts.some(p=>p.role==='finish');
+function tdraw(){$('tim').hidden=!tcur;if(!tcur)return;const b=best(tcur),fresh=POS&&performance.now()-POS.at<2000;
+ $('tnow').textContent=run&&POS?lt(since(POS.tow,run.t0)+Math.min(2000,performance.now()-POS.at)):tlast?lt(tlast.ms):'0:00.00';
+ const d=run?(run.su>performance.now()?run.sd:fresh?delta():null):tlast?.gain;$('tdel').textContent=d==null?'':sg(d);$('tdel').className=d==null?'':d<0?'up':'dn';
+ $('tinf').textContent=tcur.name+(ready(tcur)?run?(fresh?'':', no GPS'):!fresh?', needs Dragy GPS':', waiting for the start line':', add timing points')+(b?`. Best ${lt(b.ms)}`:'')}
+setInterval(tdraw,50);
+const ROLE={start:'Start',split:'Split',finish:'Finish',lap:'Lap line'};
+function tui(){$('tsel').innerHTML='<option value="">Timing off</option>';for(const t of TK){const o=document.createElement('option');o.value=t.id;o.textContent=t.name;$('tsel').append(o)}$('tsel').value=tcur?.id??'';$('ted').hidden=!tcur;if(!tcur)return;
+ $('tname').value=tcur.name;$('tdel1').hidden=PRE.some(p=>p.id===tcur.id);$('thint').textContent=ready(tcur)?'Ready. Timing starts by itself at the start line. To add a point, drive over it and have a passenger tap a button.':'Drive over the spot in the direction of travel and have a passenger tap a button, or import a track.';
+ $('tpts').replaceChildren(...tcur.pts.map((p,i)=>{const e=document.createElement('div');e.className='r';const l=document.createElement('label'),q=document.createElement('select'),x=document.createElement('button');
+  q.setAttribute('aria-label','Type of point '+(i+1));for(const k in ROLE)q.add(new Option(ROLE[k],k));q.value=p.role;q.onchange=()=>{p.role=q.value;run=null;tsave();tui()};
+  const n=document.createElement('span');n.textContent=`${Math.round(p.brg)}°, ${Math.round(p.w)} m wide`;l.append(q,n);x.textContent='Delete';x.onclick=()=>{tcur.pts.splice(i,1);run=null;tsave();tui()};e.append(l,x);return e}));
+ const b=best(tcur);$('truns').replaceChildren(...(tcur.runs.length?tcur.runs.slice(0,10):[null]).map(r=>{const e=document.createElement('p');if(!r){e.textContent='No runs yet';return e}const[,m,d,h,i]=stamp(r.at);e.textContent=`${lt(r.ms)}${r===b?' (best)':''}, ${m}/${d} ${h}:${i}`+(r.sp.some(x=>x!=null)?', splits '+r.sp.filter(x=>x!=null).sort((a,b)=>a-b).map(lt).join(' '):'');return e}))}
+function tadd(t){TK.push(t);tcur=t;run=tlast=null;tsave();tui()}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+async function rctrack(file){const j=JSON.parse(await unzip(await file.arrayBuffer(),'trackId.json','no track inside this file')),k=j.track,tr=k?.traps||[],Q=6e6;
+ const known={1:'start',2:'finish',3:'lap',4:'split'},pts=tr.map(t=>({role:known[t.type]||'split',lat:t.centerLatitude/Q,lon:t.centerLongitude/Q,brg:t.bearing/1000,w:t.width/1000,one:t.uniDirectional!==false})).filter(p=>Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180&&p.w>0);
+ const ord={start:0,lap:0,split:1,finish:2};pts.sort((a,b)=>ord[a.role]-ord[b.role]);if(!pts.length)throw Error('this track has no timing points');return{id:uid(),name:String(k.name||'Track').slice(0,40),pts,runs:[]}}
+$('trk').onclick=()=>{$('tmsg').textContent='';tui();$('tdl').showModal()};$('tgo').onclick=()=>$('tdl').close();$('tdl').onclick=e=>{if(e.target===$('tdl'))$('tdl').close()};
+$('tsel').onchange=e=>{tcur=TK.find(t=>t.id===e.target.value)||null;run=tlast=null;tsave();tui()};
+$('timp').onclick=()=>$('tf').click();
+$('tf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const t=await rctrack(f);tadd(t);$('tdl').close();hud('Track imported',`${t.name}, ${t.pts.length} points`)}catch(x){$('tdl').close();hud('Import failed',String(x.message||x),true)}};
+$('tnew').onclick=()=>tadd({id:uid(),name:'Track '+(TK.length+1),pts:[],runs:[]});
+for(const b of document.querySelectorAll('[data-add]'))b.onclick=()=>{const p=POS;if(!p||performance.now()-p.at>1500){$('tmsg').textContent='No GPS position. Connect Dragy and wait for a fix.';return}if(p.v<2){$('tmsg').textContent='Keep moving above 8 km/h so the direction is known.';return}
+ const role=b.dataset.add;tcur.pts.push({role,lat:p.lat,lon:p.lon,brg:(p.h+360)%360,w:30,one:true});run=null;tsave();tui();$('tmsg').textContent=ROLE[role]+' added'};
+$('tname').onchange=e=>{tcur.name=e.target.value.trim()||tcur.name;tsave();tui()};
+$('trev').onclick=()=>{const sw={start:'finish',finish:'start'};tadd({id:uid(),name:(tcur.name+' reversed').slice(0,40),runs:[],pts:[...tcur.pts].reverse().map(p=>({...p,role:sw[p.role]||p.role,brg:(p.brg+180)%360}))})};
+let tarm=[0,''];const twice=(b,fn)=>b.onclick=()=>{if(tarm[1]===b.id&&performance.now()-tarm[0]<3000){tarm=[0,''];fn()}else{tarm=[performance.now(),b.id];flash(b,'Tap again')}};
 // Dragy: service FD00, FD03 challenge/reply, FD02 u-blox NAV-PVT stream, FD04 battery
 let gdev=null,buf=[],gn=0,gt0=0;
 const gstat=m=>{$('gst').hidden=!m;$('gst').textContent=m};
@@ -205,8 +285,9 @@ function pvt(m,p){const now=performance.now(),fix=m.getUint8(p+20);G.t=now;gn++;
  gstat('Dragy: '+(gdev?.name||'connected'));
  track('gspd',m.getInt32(p+60,true)*.0036);track('gacc',m.getUint32(p+40,true)/1000);track('galt',m.getInt32(p+36,true)/1000);
  if(G.gspd>5)track('ghdg',m.getInt32(p+64,true)*1e-5);else delete G.ghdg;
- const d=val('gdif');if(d!=null)track('gdif',d)}
-function goff(m){gdev=null;for(const k in G)delete G[k];buf=[];gn=gt0=0;$('dgy').textContent='Connect Dragy';gstat(m)}
+ const d=val('gdif');if(d!=null)track('gdif',d);
+ fixAt(m.getInt32(p+28,true)*1e-7,m.getInt32(p+24,true)*1e-7,m.getUint32(p,true),m.getInt32(p+60,true)/1000,m.getInt32(p+64,true)*1e-5)}
+function goff(m){POS=null;gdev=null;for(const k in G)delete G[k];buf=[];gn=gt0=0;$('dgy').textContent='Connect Dragy';gstat(m)}
 async function dragy(){if(gdev){gdev.gatt.disconnect();return}
  let step='choosing a device',d;try{const sv=U(0xfd00);log('Searching for Dragy');if(playing)demo(false);
   d=await navigator.bluetooth.requestDevice({filters:[{services:[sv]},{namePrefix:'DRG'},{namePrefix:'Dragy'},{namePrefix:'dragy'}],optionalServices:[sv]});
@@ -281,6 +362,8 @@ $('imp').onclick=()=>$('pf').click();
 $('pf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{MAP=await profile(f);let kept=true;try{localStorage.setItem('mx5map',JSON.stringify(MAP))}catch{kept=false}log('Profile imported: '+Object.keys(MAP.ch).length+' signals'+(kept?'':', not saved'));pui(true);hud('Profile imported',Object.keys(MAP.ch).length+' signals');if(!kept)pst('Profile works now, but this browser could not save it',true)}catch(x){pst('Import failed: '+(x.message||x),true);hud('Import failed',String(x.message||x),true)}};
 $('pdel').onclick=()=>{if(live)dev.gatt.disconnect();MAP=null;try{localStorage.removeItem('mx5map')}catch{}for(const o of[V,seen,stat])for(const k in o)delete o[k];raw.clear();$('dlg').close();pui()};
 pui();
+twice($('tclr'),()=>{tcur.runs=[];delete tcur.tr;tlast=run=null;tsave();tui()});
+twice($('tdel1'),()=>{TK=TK.filter(t=>t!==tcur);tcur=run=tlast=null;tsave();tui()});
 $('play').onclick=()=>demo(!playing);
 view(true);dial();build();requestAnimationFrame(t=>{last=t;loop(t)});
 }</script></body></html>
