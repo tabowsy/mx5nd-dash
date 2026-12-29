@@ -1,0 +1,34 @@
+name: iPhone app
+on:
+  push:
+    branches: [main, ios-app]
+    paths: [index.html, "ios/**", .github/workflows/ios.yml]
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: "ios-${{ github.ref }}", cancel-in-progress: true}
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Prepare
+        run: |
+          which xcodegen || brew install xcodegen
+          python3 ios/tools/prepare.py
+          cd ios && xcodegen generate && xcodebuild -version
+      - name: Build unsigned app for iPhone
+        run: |
+          cd ios
+          xcodebuild -project MX5Dash.xcodeproj -scheme MX5Dash -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} -quiet build
+          mkdir -p build/ipa/Payload && cp -R build/dd/Build/Products/Release-iphoneos/MX5Dash.app build/ipa/Payload/
+          (cd build/ipa && zip -qry ../MX5Dash.ipa Payload) && ls -la build/MX5Dash.ipa
+      - uses: actions/upload-artifact@v4
+        with: {name: MX5Dash-ipa, path: ios/build/MX5Dash.ipa, if-no-files-found: error}
+      - name: Try it in the simulator
+        run: bash ios/tools/simulate.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: simulator, path: ios/build/sim}

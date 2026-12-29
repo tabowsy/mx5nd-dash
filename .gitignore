@@ -2,3 +2,6 @@
 *.tlp
 *.csv
 *.json
+ios/build/
+ios/*.xcodeproj/
+!ios/App/Assets.xcassets/**/*.json

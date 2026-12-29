@@ -1,0 +1,21 @@
+#!/bin/bash
+# Runs the debug build in an iPhone simulator, checks storage across a relaunch and takes screenshots.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ID=com.tabowsy.mx5nd-dash; O=build/sim; mkdir -p $O
+xcodebuild -project MX5Dash.xcodeproj -scheme MX5Dash -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO -quiet build
+DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if 'iPhone' in x['name'] and 'Pro' in x['name']][-1])")
+xcrun simctl bootstatus "$DEV" -b >/dev/null
+xcrun simctl install "$DEV" build/dd/Build/Products/Debug-iphonesimulator/MX5Dash.app
+go() { xcrun simctl terminate "$DEV" $ID 2>/dev/null || true; SIMCTL_CHILD_MX5_TEST=$1 xcrun simctl launch "$DEV" $ID >/dev/null; sleep "$2"; }
+DOC="$(xcrun simctl get_app_container "$DEV" $ID data)/Documents"
+xcrun simctl privacy "$DEV" grant all $ID || true
+for n in 1 2; do rm -f "$DOC/selftest.json"; go check 25; xcrun simctl io "$DEV" screenshot $O/start$n.png; cat "$DOC/selftest.json" | tee $O/check$n.json; echo; done
+for l in race classic minimal; do go $l 8; xcrun simctl io "$DEV" screenshot $O/$l.png; done
+python3 - <<'P'
+import json
+r=json.load(open('build/sim/check2.json'))
+assert r['secure'] and r['bluetooth'] and r['connectShown'] and r['inflate']=='function', r
+assert r['localBefore']=='kept' and r['idbBefore']=='kept', 'storage lost after relaunch'
+assert r['copied']=='yes' and r['fonts']>0, r
+P
