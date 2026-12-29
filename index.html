@@ -46,7 +46,7 @@ dialog p{margin:0 0 8px;color:var(--dim);max-width:60ch}
 input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red);flex:none}
 .o{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 .o label{gap:6px;color:var(--dim)}input[type=number]{width:92px}
-.f{display:flex;flex-wrap:wrap;gap:8px 20px}#recbox,#recs{align-items:center;margin-bottom:10px}#rst{min-width:0}pre{margin-top:10px!important}[hidden]{display:none!important}
+.f{display:flex;flex-wrap:wrap;gap:8px 20px}#hud{position:fixed;z-index:9;left:50%;top:50%;width:min(230px,70vw);padding:24px 20px;border-radius:20px;background:rgba(58,56,54,.72);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);text-align:center;transform:translate(-50%,-50%) scale(.94);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,transform .2s,visibility .2s}#hud.on{opacity:1;visibility:visible;transform:translate(-50%,-50%)}#hud svg{width:56px;height:56px;display:block;margin:0 auto 10px}#hud b{display:block;font-size:19px;font-weight:600}#hud span{display:block;margin-top:4px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}@media(prefers-reduced-motion:reduce){#hud{transition:none}}#recbox,#recs{align-items:center;margin-bottom:10px}#rst{min-width:0}pre{margin-top:10px!important}[hidden]{display:none!important}
 .end{display:flex;justify-content:space-between;gap:8px;margin-top:18px}
 #go{background:var(--red)}
 #raw,#log{overflow-x:auto;font:13px/1.6 ui-monospace,monospace;white-space:pre;margin:0}
@@ -62,6 +62,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red)
 <main id="tiles"></main>
 <section id="tbl"><div class="f" id="recbox" hidden><button id="rec">Start recording</button><span id="rst"></span></div><div class="f" id="recs" hidden><select id="rsel" aria-label="Recording"></select><button id="share">Share</button><button id="rcopy">Copy</button><button id="rdel">Delete</button></div><table><thead><tr><th>Signal</th><th>Now</th><th>Min</th><th>Max</th></tr></thead><tbody id="tb"></tbody></table><button id="zero">Reset min/max</button><div id="scanbox" hidden><div class="f"><button id="any">Show all devices</button><button id="scan" hidden>Scan all signals</button><button id="copy">Copy data</button></div><pre id="log"></pre><pre id="raw"></pre></div></section>
 </div>
+<div id="hud" role="status" aria-live="polite"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><b></b><span></span></div>
 <dialog id="dlg" aria-labelledby="dt"><h1 id="dt">Customize dashboard</h1><p>Settings are saved in this browser.</p>
 <h3>Tiles</h3><div id="rows"></div>
 <h3>Tachometer</h3><div class="f"><label>Redline <input id="red" type="number" step="100" min="2000" max="8000"></label><label>Shift light <input id="shift" type="number" step="100" min="1000" max="8000"></label></div>
@@ -273,10 +274,11 @@ if(navigator.bluetooth||indexedDB){$('recbox').hidden=false;(async()=>{
  // recordings made by the first version were kept in localStorage: move them over
  try{const ks=Object.keys(localStorage).filter(k=>k.startsWith('mx5rec:')).sort();if(ks.length){const t=ks.map(k=>localStorage.getItem(k)).join(''),l=t.trimEnd().split('\n'),id=Date.now()-1000;await tx('readwrite',(a,c)=>{a.put({id,dur:l.length<2?0:+l.at(-1).split(',')[0]});c.put(t,[id,0])});ks.forEach(k=>localStorage.removeItem(k))}}catch{}
  await rload()})()}
+let hudT;function hud(title,text,bad){const h=$('hud');h.querySelector('path').setAttribute('d',bad?'M14 14L34 34M34 14L14 34':'M10 25L20 35L38 14');h.querySelector('b').textContent=title;h.querySelector('span').textContent=text;h.classList.add('on');clearTimeout(hudT);hudT=setTimeout(()=>h.classList.remove('on'),bad?4000:2000)}
 function pst(m,bad){$('pst').hidden=!m;$('pst').textContent=m;$('pst').classList.toggle('bad',!!bad)}
 function pui(fresh){pst(MAP?`✓ Profile ${fresh?'imported':'loaded'}: ${Object.keys(MAP.ch).length} signals`+(fresh?'. Now tap Connect CAN':''):'');$('imp').hidden=!!MAP;$('pbox').hidden=!MAP;$('pname').textContent=MAP?`${MAP.name} (${Object.keys(MAP.ch).length} signals)`:'';if(!live&&!playing)$('src').textContent=MAP?'Not connected':'Import your vehicle profile (.rcz) to read the car'}
 $('imp').onclick=()=>$('pf').click();
-$('pf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{MAP=await profile(f);let kept=true;try{localStorage.setItem('mx5map',JSON.stringify(MAP))}catch{kept=false}log('Profile imported: '+Object.keys(MAP.ch).length+' signals'+(kept?'':', not saved'));pui(true);if(!kept)pst('Profile works now, but this browser could not save it',true)}catch(x){pst('Import failed: '+(x.message||x),true)}};
+$('pf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{MAP=await profile(f);let kept=true;try{localStorage.setItem('mx5map',JSON.stringify(MAP))}catch{kept=false}log('Profile imported: '+Object.keys(MAP.ch).length+' signals'+(kept?'':', not saved'));pui(true);hud('Profile imported',Object.keys(MAP.ch).length+' signals');if(!kept)pst('Profile works now, but this browser could not save it',true)}catch(x){pst('Import failed: '+(x.message||x),true);hud('Import failed',String(x.message||x),true)}};
 $('pdel').onclick=()=>{if(live)dev.gatt.disconnect();MAP=null;try{localStorage.removeItem('mx5map')}catch{}for(const o of[V,seen,stat])for(const k in o)delete o[k];raw.clear();$('dlg').close();pui()};
 pui();
 $('play').onclick=()=>demo(!playing);
