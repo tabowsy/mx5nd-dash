@@ -4,6 +4,10 @@ The page shows its version in the menu, for example **Version 12-30 d**. The iPh
 
 Newest first.
 
+## 12-30 f
+- Page: the data table screen has a new **GPS and map** tab: the Dragy values in words (speed, heading, satellites, accuracy, altitude, position, battery) and a map of the chosen track with your trail and where the car is now. The track outline comes from your best run on that track, so it appears after the first finished run.
+- App: when it opens, it connects to the CAN box and Dragy used before as soon as they are in range, without a list to choose from.
+
 ## 12-30 e
 - App: Live Activity on the Lock Screen, Dynamic Island and CarPlay (iOS 26) with gear, speed, rpm, water temp, oil or intake temp and best run. It starts when the CAN box sends data and keeps going with the phone locked.
 

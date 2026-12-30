@@ -24,6 +24,7 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
     private var wanted: Set<String> = []                     // services to reconnect as soon as the device shows up
     private var byUser: Set<String> = []                     // devices the page disconnected on purpose
     private var ready = false
+    private var waitingFor: Set<String> = []                 // remembered devices with a connection request waiting for them
     let live = Live()
     private var canBox: String?                              // device whose data feeds the Live Activity
     private var front = true                                 // the page is paused while the app is in the background
@@ -40,10 +41,11 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
     func pageReady() {
         ready = true
         wanted = Set(known.keys)
-        if !wanted.isEmpty { withRadio(quiet: true) { [weak self] ok in if ok { self?.rescan() } } }
+        if !wanted.isEmpty { withRadio(quiet: true) { [weak self] ok in if ok { self?.reach(); self?.rescan() } } }
     }
     func reset() {
         ready = false
+        waitingFor = []
         chooser?.dismiss(animated: false); chooser = nil; choose = nil
         pending = [:]; writeQueue = [:]; outbox = []
         for p in found.values where p.state != .disconnected { byUser.insert(id(p)); central?.cancelPeripheralConnection(p) }
@@ -56,6 +58,7 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
         if op == "connect" {
             if p.state == .connected { return reply(true, nil) }
             byUser.remove(pid)
+            waitingFor.remove(pid)
             p.delegate = self
             wait("connect:" + pid, 15, reply) { [weak self] in self?.byUser.insert(pid); self?.central?.cancelPeripheralConnection(p) }
             central?.connect(p)
@@ -190,6 +193,19 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
         a.addAction(UIAlertAction(title: "OK", style: .cancel))
         host?.present(a, animated: true)
     }
+    /// Asks iOS to connect remembered devices as soon as they are in range. Such a request does not time out,
+    /// so the box connects when the ignition comes on, even if the app was opened first.
+    private func reach() {
+        guard let c = central, c.state == .poweredOn else { return }
+        for (s, k) in known where wanted.contains(s) && !waitingFor.contains(k) {
+            guard let u = UUID(uuidString: k), let p = c.retrievePeripherals(withIdentifiers: [u]).first, p.state == .disconnected else { continue }
+            found[k] = p
+            p.delegate = self
+            waitingFor.insert(k)
+            c.connect(p)
+        }
+    }
+
     /// Scans only while the chooser is open or a remembered device is still missing.
     private func rescan() {
         guard let c = central, c.state == .poweredOn else { return }
@@ -219,7 +235,8 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
         let w = waiting
         waiting = []
         w.forEach { $0(c.state == .poweredOn) }
-        if c.state == .poweredOn { rescan() } else {
+        if c.state == .poweredOn { reach(); rescan() } else {
+            waitingFor = []
             for p in found.values { gone(p) }
         }
     }
@@ -234,8 +251,20 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
             if wanted.isEmpty { c.stopScan() }
         }
     }
-    func centralManager(_ c: CBCentralManager, didConnect p: CBPeripheral) { finish("connect:" + id(p)) }
+    func centralManager(_ c: CBCentralManager, didConnect p: CBPeripheral) {
+        let k = id(p)
+        finish("connect:" + k)
+        guard waitingFor.remove(k) != nil else { return }
+        // Connected by itself: press the page's Connect button, which then finds the device without asking.
+        for (s, d) in known where d == k && wanted.contains(s) {
+            wanted.remove(s)
+            fresh.insert(s)
+            js("window.__auto?.('\(s)')")
+        }
+        if wanted.isEmpty { c.stopScan() }
+    }
     func centralManager(_ c: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
+        waitingFor.remove(id(p))
         finish("connect:" + id(p), msg(error) ?? "NetworkError: could not connect")
     }
     func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) { gone(p) }
@@ -250,7 +279,7 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
         // Lost without being asked, for example when the ignition goes off: reconnect when it is back.
         if byUser.remove(k) == nil && ready {
             for (s, d) in known where d == k { wanted.insert(s) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.rescan() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.reach(); self?.rescan() }
         }
     }
 
