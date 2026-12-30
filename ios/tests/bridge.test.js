@@ -37,6 +37,11 @@ const web = path.join(__dirname, '../build/web');
   assert.deepEqual([...Buffer.from(calls.find(c => c.op === 'write' && c.id === 'D').data, 'base64')], [5, 9, 12, 1]);
   assert(calls.filter(c => c.op === 'write' && c.id === 'C').length >= 3);
   assert(calls.some(c => c.op === 'awake'));
+  // The app gets the profile's signal positions for the Live Activity.
+  const lv = calls.find(c => c.op === 'live');
+  assert.deepEqual(lv.map.rpm, {id: 1, o: 0}); assert.equal(lv.best, null);
+  await p.evaluate(() => localStorage.setItem('mx5trk', JSON.stringify({cur: 'x', list: [{id: 'x', name: 'Home', runs: [{ms: 65000}, {ms: 61230}]}]})));
+  await wait(() => window.calls.some(c => c.op === 'live' && c.best === 61230 && c.track === 'Home'));
   // Both at once, then the box drops out, reconnects, and is disconnected by hand.
   await p.evaluate(() => lose('C'));
   await wait(() => document.getElementById('src').textContent === 'Bluetooth disconnected');

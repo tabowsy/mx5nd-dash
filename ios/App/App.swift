@@ -64,7 +64,7 @@ final class DashController: UIViewController, WKNavigationDelegate, WKScriptMess
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         ble.pageReady()
         #if DEBUG
-        SelfTest.run(webView)
+        SelfTest.run(webView, live: ble.live)
         #endif
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { ble.reset(); load() }
@@ -96,6 +96,8 @@ final class DashController: UIViewController, WKNavigationDelegate, WKScriptMess
                 try (b["text"] as? String ?? "").write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
                 replyHandler(true, nil)
             } catch { replyHandler(nil, "NetworkError: " + error.localizedDescription) }
+        case "live":
+            replyHandler(ble.live.configure(b), nil)
         case "share":
             share(b, replyHandler)
         default:

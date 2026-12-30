@@ -64,6 +64,20 @@
   const def = (k, value) => Object.defineProperty(navigator, k, {value, configurable: true});
   // A finished recording is also written to the app's Recordings folder in the Files app.
   window.__saveFile = (name, text) => send('save', {name, text});
+  // The Live Activity (Lock Screen, Dynamic Island, CarPlay) is drawn by the app, which needs the signal
+  // positions from the imported profile and the best run on the chosen track. Both stay on this phone.
+  const json = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } };
+  const live = () => {
+    const m = json('mx5map'), t = json('mx5trk'), cur = t?.list?.find?.(x => x.id === t.cur);
+    const b = (cur?.runs || []).reduce((a, r) => !a || r.ms < a.ms ? r : a, null);
+    send('live', {map: m?.ch || {}, best: b?.ms ?? null, track: cur?.name ?? null}).catch(() => {});
+  };
+  for (const f of ['setItem', 'removeItem']) {
+    const o = Storage.prototype[f];
+    Storage.prototype[f] = function (k, ...a) { const r = o.call(this, k, ...a); if (this === localStorage && (k === 'mx5map' || k === 'mx5trk')) queueMicrotask(live); return r };
+  }
+  addEventListener('DOMContentLoaded', live);
+  window.__live = o => send('live', o);
   def('bluetooth', bluetooth);
   def('clipboard', {writeText: text => send('copy', {text: String(text)})});
   def('canShare', o => o?.files?.length === 1);

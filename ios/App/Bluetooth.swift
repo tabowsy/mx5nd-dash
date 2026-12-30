@@ -24,12 +24,16 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
     private var wanted: Set<String> = []                     // services to reconnect as soon as the device shows up
     private var byUser: Set<String> = []                     // devices the page disconnected on purpose
     private var ready = false
+    let live = Live()
+    private var canBox: String?                              // device whose data feeds the Live Activity
+    private var front = true                                 // the page is paused while the app is in the background
 
     init(host: UIViewController, js: @escaping (String) -> Void) {
         self.host = host
         self.js = js
         super.init()
-        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.rescan() }
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.front = true; self?.rescan() }
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in self?.front = false; self?.outbox.removeAll { $0.first == "data" } }
     }
 
     // MARK: page life cycle
@@ -195,6 +199,8 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
 
     // Packets are sent to the page in batches, about 50 times per second.
     private func post(_ e: [String]) {
+        // In the background the page cannot take the stream; the Live Activity keeps reading it here.
+        if !front && e.first == "data" { return }
         outbox.append(e)
         if flushing { return }
         flushing = true
@@ -239,6 +245,7 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
         for key in pending.keys where key.contains(k) { finish(key, "NetworkError: device disconnected") }
         writeQueue.removeValue(forKey: k)?.forEach { $0.2(nil, "NetworkError: device disconnected") }
         post(["gone", k])
+        if k == canBox { canBox = nil; live.gone() }
         if !found.values.contains(where: { $0.state == .connected }) { UIApplication.shared.isIdleTimerDisabled = false }
         // Lost without being asked, for example when the ignition goes off: reconnect when it is back.
         if byUser.remove(k) == nil && ready {
@@ -266,7 +273,10 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
     func peripheral(_ p: CBPeripheral, didUpdateValueFor c: CBCharacteristic, error: Error?) {
         let data = c.value?.base64EncodedString() ?? "", k = key("read", p, c)
         if pending[k] != nil { finish(k, msg(error), data) }
-        if error == nil && c.isNotifying { post(["data", id(p), full(c.uuid), data]) }
+        if error == nil && c.isNotifying {
+            if full(c.uuid) == Live.channel, let v = c.value { canBox = id(p); live.feed(v) }
+            post(["data", id(p), full(c.uuid), data])
+        }
     }
     func peripheral(_ p: CBPeripheral, didUpdateNotificationStateFor c: CBCharacteristic, error: Error?) { finish(key("notify", p, c), msg(error)) }
     func peripheral(_ p: CBPeripheral, didWriteValueFor c: CBCharacteristic, error: Error?) { finish(key("write", p, c), msg(error)) }

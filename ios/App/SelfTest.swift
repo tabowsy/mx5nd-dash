@@ -1,12 +1,14 @@
 #if DEBUG
+import ActivityKit
 import WebKit
 
 /// Simulator check used by the build: MX5_TEST=check writes a report, MX5_TEST=<look> plays the demo in that look.
 enum SelfTest {
     static var ran = false
-    static func run(_ web: WKWebView) {
+    static func run(_ web: WKWebView, live: Live) {
         guard !ran, let mode = ProcessInfo.processInfo.environment["MX5_TEST"] else { return }
         ran = true
+        if mode == "live" { return liveTest(live) }
         let check = """
         const before = localStorage.getItem('selftest');
         localStorage.setItem('selftest', 'kept');
@@ -28,6 +30,24 @@ enum SelfTest {
         web.callAsyncJavaScript(report ? check : demo, arguments: report ? [:] : ["look": mode], in: nil, in: .page) { r in
             let out: String
             switch r { case .success(let v): out = String(describing: v); case .failure(let e): out = "FAILED \(e)" }
+            let u = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("selftest.json")
+            try? out.write(to: u, atomically: true, encoding: .utf8)
+        }
+    }
+
+    /// Starts the Live Activity from made-up packets (not the car's ids) and reports whether it runs.
+    static func liveTest(_ live: Live) {
+        let cfg = live.configure(["map": ["rpm": ["id": 7, "o": 0], "gear": ["id": 7, "o": 4], "spd": ["id": 7, "o": 8], "clt": ["id": 8, "o": 0], "iat": ["id": 8, "o": 4]],
+                                  "best": 61234, "track": "Test"])
+        func pack(_ id: UInt32, _ f: [Float]) -> Data {
+            var d = withUnsafeBytes(of: id.littleEndian) { Data($0) }
+            for x in f { d.append(contentsOf: withUnsafeBytes(of: x.bitPattern.bigEndian) { Array($0) }) }
+            return d
+        }
+        live.feed(pack(7, [5230, 3, 27.5])); live.feed(pack(8, [88, 31]))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            let a = Activity<DashAttributes>.activities.first
+            let out = "{\"config\": \"\(cfg)\", \"count\": \(Activity<DashAttributes>.activities.count), \"state\": \"\(a.map { String(describing: $0.content.state) } ?? "none")\"}"
             let u = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("selftest.json")
             try? out.write(to: u, atomically: true, encoding: .utf8)
         }

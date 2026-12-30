@@ -11,6 +11,9 @@ go() { xcrun simctl terminate "$DEV" $ID 2>/dev/null || true; SIMCTL_CHILD_MX5_T
 DOC="$(xcrun simctl get_app_container "$DEV" $ID data)/Library/Caches"
 xcrun simctl privacy "$DEV" grant all $ID || true
 for n in 1 2; do rm -f "$DOC/selftest.json"; go check 25; xcrun simctl io "$DEV" screenshot $O/start$n.png; cat "$DOC/selftest.json" | tee $O/check$n.json; echo; done
+rm -f "$DOC/selftest.json"; go live 8; cat "$DOC/selftest.json" | tee $O/live.txt; echo
+grep -q '"count": 1' $O/live.txt || { echo "Live Activity did not start"; exit 1; }
+xcrun simctl launch "$DEV" com.apple.Preferences >/dev/null; sleep 3; xcrun simctl io "$DEV" screenshot $O/island.png
 for l in race modern classic minimal; do go $l 8; xcrun simctl io "$DEV" screenshot $O/$l.png; done
 python3 - <<'P'
 import json

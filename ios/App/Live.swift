@@ -1,0 +1,110 @@
+import ActivityKit
+import UIKit
+
+/// Keeps a Live Activity up to date from the CAN box, also while the app is in the background
+/// (the page is paused then). The signal positions come from the page, which reads them from the
+/// user's own imported profile; they are kept in memory only.
+final class Live {
+    static let channel = "00000001-0000-1000-8000-00805f9b34fb"
+    private struct Sig { let id: UInt32; let o: Int }
+    private static let wanted = ["gear", "rpm", "spd", "clt", "oil", "iat"]
+    private var map: [String: Sig] = [:]
+    private var v: [String: Double] = [:]
+    private var seen: [String: Date] = [:]
+    private var best: Int?
+    private var track: String?
+    private var activity: Activity<DashAttributes>?
+    private var sent: DashAttributes.ContentState?
+    private var lastSend = Date.distantPast, lastTry = Date.distantPast
+    private var timer: Timer?
+    private var dismissed = false              // swiped away by the user: wait for the next connection
+    var on: Bool {
+        get { UserDefaults.standard.object(forKey: "liveActivity") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "liveActivity"); if !newValue { stop() } }
+    }
+
+    init() {
+        // An activity left over from an earlier launch is ended; a new one starts with the next data.
+        for a in Activity<DashAttributes>.activities { Task { await a.end(nil, dismissalPolicy: .immediate) } }
+        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.tick() }
+    }
+
+    /// From the page: {map: {key: {id, o, i16}}, best: ms or null, track: name or null}
+    func configure(_ b: [String: Any]) -> [String: Any] {
+        if let m = b["map"] as? [String: Any] {
+            map = [:]
+            for k in Self.wanted {
+                guard let c = m[k] as? [String: Any], (c["i16"] as? Int ?? 0) == 0,
+                      let id = (c["id"] as? NSNumber)?.uint32Value, let o = (c["o"] as? NSNumber)?.intValue, o >= 0 else { continue }
+                map[k] = Sig(id: id, o: o)
+            }
+        }
+        if b.keys.contains("best") { best = (b["best"] as? NSNumber)?.intValue }
+        if b.keys.contains("track") { track = b["track"] as? String }
+        if let o = b["on"] as? Bool { on = o }
+        push(force: true)
+        return ["on": on, "enabled": ActivityAuthorizationInfo().areActivitiesEnabled, "signals": map.count, "running": activity != nil]
+    }
+
+    /// One notification from the CAN box's data channel: 4-byte id (little endian), then the frame.
+    func feed(_ d: Data) {
+        guard d.count >= 5, !map.isEmpty else { return }
+        let id = d.prefix(4).withUnsafeBytes { UInt32(littleEndian: $0.loadUnaligned(as: UInt32.self)) }
+        let body = d.dropFirst(4)
+        var hit = false
+        for (k, s) in map where s.id == id && s.o + 4 <= body.count {
+            let start = body.startIndex + s.o
+            let bits = body[start..<start + 4].reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
+            var x = Double(Float(bitPattern: bits))
+            guard x.isFinite else { continue }
+            if k == "spd" { x *= 3.6 }
+            v[k] = x; seen[k] = Date(); hit = true
+        }
+        if hit { push(force: false) }
+    }
+
+    /// The CAN box went away (or the page disconnected it).
+    func gone() { v = [:]; seen = [:]; push(force: true); dismissed = false }
+
+    func stop() {
+        guard let a = activity else { return }
+        activity = nil; sent = nil
+        Task { await a.end(nil, dismissalPolicy: .immediate) }
+    }
+
+    private func value(_ k: String, _ age: TimeInterval = 15) -> Int? {
+        guard let x = v[k], let t = seen[k], Date().timeIntervalSince(t) < age else { return nil }
+        return Int(x.rounded())
+    }
+    private var state: DashAttributes.ContentState {
+        let fresh = seen.values.contains { Date().timeIntervalSince($0) < 5 }
+        return .init(gear: value("gear", 5), rpm: value("rpm", 5), speed: value("spd", 5), coolant: value("clt"), oil: value("oil"),
+                     intake: value("iat"), best: best, track: track, live: fresh)
+    }
+
+    private func tick() {
+        guard activity != nil else { return }
+        // No data for 10 minutes: the drive is over.
+        if let t = seen.values.max(), Date().timeIntervalSince(t) > 600 { stop() } else if seen.isEmpty, sent?.live == false, Date().timeIntervalSince(lastSend) > 600 { stop() } else { push(force: false) }
+    }
+
+    /// At most one update a second, and only when something on the card changed.
+    private func push(force: Bool) {
+        guard on, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+        let s = state
+        if let a = activity, a.activityState == .ended || a.activityState == .dismissed { activity = nil; sent = nil; dismissed = a.activityState == .dismissed }
+        if activity == nil {
+            guard s.live, !dismissed, Date().timeIntervalSince(lastTry) > 5 else { return }
+            lastTry = Date()
+            do {
+                activity = try Activity.request(attributes: DashAttributes(), content: .init(state: s, staleDate: Date().addingTimeInterval(30)))
+                sent = s; lastSend = Date()
+            } catch { NSLog("Live Activity could not start: \(error)") }
+            return
+        }
+        guard s != sent, force || Date().timeIntervalSince(lastSend) >= 1 else { return }
+        sent = s; lastSend = Date()
+        let a = activity
+        Task { await a?.update(.init(state: s, staleDate: Date().addingTimeInterval(30))) }
+    }
+}
