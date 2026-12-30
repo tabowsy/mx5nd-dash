@@ -84,6 +84,8 @@
   def('share', async o => { const f = o.files[0]; await send('share', {name: f.name, text: await f.text()}) });
   def('wakeLock', {request: async () => { await send('awake'); return {release: async () => {}} }});
   addEventListener('DOMContentLoaded', () => {
+    // Show the app build next to the page version, for example "Version 12-30 d · app 57".
+    for (const id of ['ver', 'ver2']) { const e = document.getElementById(id); if (e && window.__app?.build) e.textContent += ` · app ${window.__app.build}` }
     const s = document.createElement('style');
     s.textContent = '*{touch-action:pan-x pan-y;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}body{-webkit-user-select:none;user-select:none}pre,input{-webkit-user-select:text;user-select:text}';
     document.head.append(s);

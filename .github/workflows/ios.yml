@@ -22,7 +22,7 @@ jobs:
         run: |
           cd ios
           xcodebuild -project MX5Dash.xcodeproj -scheme MX5Dash -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} -quiet build
+            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} MARKETING_VERSION=$(cat build/version.txt) -quiet build
           mkdir -p build/ipa/Payload && cp -R build/dd/Build/Products/Release-iphoneos/MX5Dash.app build/ipa/Payload/
           (cd build/ipa && zip -qry ../MX5Dash.ipa Payload) && ls -la build/MX5Dash.ipa
       - uses: actions/upload-artifact@v4

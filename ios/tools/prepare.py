@@ -23,5 +23,11 @@ for link in links:
     html = html.replace(f'<link rel="stylesheet" href="{link}">', f"<style>{style}</style>")
 assert "fonts.googleapis.com" not in html
 (out / "index.html").write_text(html, encoding="utf-8")
+# The app version is the page version as a date, e.g. "12-30 d" -> 2026.12.30, so it reads the same as the menu.
+ver = re.search(r"const VER='(\d\d)-(\d\d)", html)
+import datetime
+year = datetime.date.today().year
+if ver and int(ver.group(1)) == 12 and datetime.date.today().month == 1: year -= 1
+(ios / "build" / "version.txt").write_text(f"{year}.{int(ver.group(1))}.{int(ver.group(2))}" if ver else "1.0")
 shutil.copy(ios / "web-bridge.js", out / "bridge.js")
 print("fonts sheets:", len(links), "page bytes:", len(html))
