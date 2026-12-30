@@ -17,6 +17,8 @@ final class Live {
     private var sent: DashAttributes.ContentState?
     private var lastSend = Date.distantPast, lastTry = Date.distantPast
     private var timer: Timer?
+    private var sends: [Date] = []                // updates sent, last 10 s
+    private var packets: [Date] = []              // CAN packets, last 2 s
     private var dismissed = false              // swiped away by the user: wait for the next connection
     var on: Bool {
         get { UserDefaults.standard.object(forKey: "liveActivity") as? Bool ?? true }
@@ -50,6 +52,7 @@ final class Live {
     func feed(_ d: Data) {
         guard d.count >= 5, !map.isEmpty else { return }
         let id = d.prefix(4).withUnsafeBytes { UInt32(littleEndian: $0.loadUnaligned(as: UInt32.self)) }
+        packets.append(Date())
         let body = d.dropFirst(4)
         var hit = false
         for (k, s) in map where s.id == id && s.o + 4 <= body.count {
@@ -81,6 +84,17 @@ final class Live {
         return .init(gear: value("gear", 5), rpm: value("rpm", 5), speed: value("spd", 5), coolant: value("clt"), oil: value("oil"),
                      intake: value("iat"), best: best, track: track, live: fresh)
     }
+    /// Adds the timing fields; they change every time, so they are left out when comparing.
+    private func stamped(_ s: DashAttributes.ContentState) -> DashAttributes.ContentState {
+        let now = Date()
+        sends.append(now); sends.removeAll { now.timeIntervalSince($0) > 10 }
+        packets.removeAll { now.timeIntervalSince($0) > 2 }
+        var s = s
+        s.at = now
+        s.rate = sends.count > 1 ? Double(sends.count - 1) / max(now.timeIntervalSince(sends[0]), 1) : nil
+        s.can = packets.isEmpty ? nil : packets.count / 2
+        return s
+    }
 
     private func tick() {
         guard activity != nil else { return }
@@ -88,7 +102,7 @@ final class Live {
         if let t = seen.values.max(), Date().timeIntervalSince(t) > 600 { stop() } else if seen.isEmpty, sent?.live == false, Date().timeIntervalSince(lastSend) > 600 { stop() } else { push(force: false) }
     }
 
-    /// At most one update a second, and only when something on the card changed.
+    /// At most one update a second.
     private func push(force: Bool) {
         guard on, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let s = state
@@ -97,14 +111,15 @@ final class Live {
             guard s.live, !dismissed, Date().timeIntervalSince(lastTry) > 5 else { return }
             lastTry = Date()
             do {
-                activity = try Activity.request(attributes: DashAttributes(), content: .init(state: s, staleDate: Date().addingTimeInterval(30)))
+                activity = try Activity.request(attributes: DashAttributes(), content: .init(state: stamped(s), staleDate: Date().addingTimeInterval(30)))
                 sent = s; lastSend = Date()
             } catch { NSLog("Live Activity could not start: \(error)") }
             return
         }
-        guard s != sent, force || Date().timeIntervalSince(lastSend) >= 1 else { return }
+        // While data comes in, send once a second even if nothing changed, so the card's clock shows real delivery.
+        guard s.live || s != sent, force || Date().timeIntervalSince(lastSend) >= 1 else { return }
         sent = s; lastSend = Date()
-        let a = activity
-        Task { await a?.update(.init(state: s, staleDate: Date().addingTimeInterval(30))) }
+        let a = activity, t = stamped(s)
+        Task { await a?.update(.init(state: t, staleDate: Date().addingTimeInterval(30))) }
     }
 }

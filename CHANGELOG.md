@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 12-30 d**. The iPh
 
 Newest first.
 
+## 12-30 g
+- App: the Live Activity card shows how fresh it is: a clock that counts the seconds since the last update (drawn by the phone itself, so if it climbs past 0:01 the card is not getting updates every second), the updates per second the app sent, and the CAN packets per second it received. The app now sends an update every second while data comes in, even when the values did not change.
+
 ## 12-30 f
 - Page: the data table screen has a new **GPS and map** tab: the Dragy values in words (speed, heading, satellites, accuracy, altitude, position, battery) and a map of the chosen track with your trail and where the car is now. The track outline comes from your best run on that track, so it appears after the first finished run.
 - App: when it opens, it connects to the CAN box and Dragy used before as soon as they are in range, without a list to choose from.

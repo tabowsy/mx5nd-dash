@@ -10,6 +10,21 @@ struct DashWidgets: WidgetBundle {
 private let green = Color(red: 0.25, green: 1, blue: 0.4)
 private func heat(_ c: Int?) -> Color { guard let c else { return .white }; return c >= 105 ? .red : c < 60 ? .cyan : .white }
 
+/// Seconds since the card last changed. The system draws this clock by itself, so if it climbs past 0:01
+/// the card is not getting updates that often (for example CarPlay showing fewer of them).
+struct Age: View {
+    let s: DashAttributes.ContentState
+    var body: some View {
+        if let at = s.at {
+            HStack(spacing: 3) {
+                Text(at, style: .timer).monospacedDigit()
+                Text("· \(s.rateText)")
+            }
+            .font(.system(size: 9, weight: .medium)).foregroundStyle(.secondary).lineLimit(1)
+        }
+    }
+}
+
 struct DashLive: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DashAttributes.self) { ctx in
@@ -36,6 +51,7 @@ struct DashLive: Widget {
                         Spacer()
                         Label(s.bestText, systemImage: "flag.checkered")
                     }.font(.subheadline.monospacedDigit())
+                    Age(s: s)
                 }
             } compactLeading: {
                 Text(s.gearText).font(.headline.weight(.heavy)).foregroundStyle(s.live ? green : .gray)
@@ -65,6 +81,7 @@ struct DashCard: View {
                 row("WATER", DashAttributes.ContentState.temp(s.coolant), heat(s.coolant))
                 row(s.second.label, DashAttributes.ContentState.temp(s.second.value), .white)
                 row("BEST", s.bestText, .white)
+                Age(s: s)
             }
         }
         .padding(6)
@@ -97,6 +114,7 @@ struct DashCard: View {
                     Spacer()
                     stat(s.track.map { "BEST · \($0)" } ?? "BEST", s.bestText, .white)
                 }
+                Age(s: s)
             }
         }
         .foregroundStyle(.white)
