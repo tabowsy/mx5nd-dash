@@ -367,113 +367,42 @@ struct DashCard: View {
     }
 
     // CarPlay Live Activity (~170 × 80 pt): streamlined concentric rounded cards, zero nested clutter
+    // CarPlay / Apple Watch: gear and three temperatures only, no background of its own,
+    // so the system tile shows through like the music player's.
     private var small: some View {
         let near = Race.isNear(s)
         let red = Race.isRed(s)
-        let hot = Race.isHot(s.coolant)
-        let alert = hot || red
-        let gearFg: Color = !s.live ? Race.offline : (red ? .white : (near ? Race.hot : Race.green))
-        let gearBg: Color = red ? Race.hot : (near ? Race.nearTint : Race.gearCell)
-        let gearBdr: Color = red ? Race.hotBorder : (near ? Race.hot : Race.border)
-
-        return VStack(spacing: 3) {
-            ShiftStrip(rpm: s.rpm, live: s.live, height: 6, padding: 1.5, gap: 1.5, housingRadius: 3.5, ledRadius: 1.5)
-            HStack(spacing: 3) {
-                VStack(spacing: 0) {
-                    Text(!s.live ? "OFF" : (red ? "SHIFT" : "GEAR"))
-                        .font(Race.font(5.8, .bold))
-                        .tracking(0.6)
-                        .foregroundStyle(red ? .white : (near ? Race.nearText : Race.sub))
-                        .padding(.top, 2)
-                    Text(s.gearText)
-                        .font(Race.font(29, .heavy))
-                        .foregroundStyle(gearFg)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    Text(s.rpm.map(String.init) ?? "–")
-                        .font(Race.font(8.5, .heavy))
-                        .foregroundStyle(red ? .white : (near ? Race.nearText : .white))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 1.5)
-                        .background(red ? Race.hotHeader : (near ? Race.nearHeader : Race.header))
-                        .overlay(alignment: .top) { Rectangle().fill(red ? Color.white.opacity(0.28) : Race.sep).frame(height: 0.75) }
-                }
-                .frame(width: 42)
-                .background(gearBg)
-                .overlay(RoundedRectangle(cornerRadius: Race.radiusSm, style: .continuous).strokeBorder(gearBdr, lineWidth: red || near ? 1.2 : 0.9))
-                .clipShape(RoundedRectangle(cornerRadius: Race.radiusSm, style: .continuous))
-
-                VStack(spacing: 2.5) {
-                    HStack(spacing: 2.5) {
-                        smallStat("COOLANT", DashAttributes.ContentState.temp(s.coolant), hot: hot, cold: Race.isCold(s.coolant))
-                        smallStat("OUT", DashAttributes.ContentState.temp(s.ambient))
-                        smallStat("INTAKE", DashAttributes.ContentState.temp(s.intake))
-                    }
-                    HStack(spacing: 4) {
-                        Text("BEST")
-                            .font(Race.font(6.5, .bold))
-                            .tracking(0.6)
-                            .foregroundStyle(Race.sub)
-                        Spacer(minLength: 2)
-                        Text(s.bestText)
-                            .font(Race.font(12.5, .heavy))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.65)
-                    }
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Race.cell)
-                    .overlay(alignment: .leading) { Rectangle().fill(alert ? Race.hot : Race.green).frame(width: 2.5) }
-                    .overlay(RoundedRectangle(cornerRadius: Race.radiusSm - 1, style: .continuous).strokeBorder(Race.border, lineWidth: 0.8))
-                    .clipShape(RoundedRectangle(cornerRadius: Race.radiusSm - 1, style: .continuous))
-
-                    HStack(spacing: 3) {
-                        Circle()
-                            .fill(alert ? Race.hot : (s.live ? Race.green : Race.offline))
-                            .frame(width: 4, height: 4)
-                        Text(alert ? "ALERT" : (s.live ? "LIVE" : "NO DATA"))
-                            .font(Race.font(7, .bold))
-                            .tracking(0.5)
-                            .foregroundStyle(alert ? Race.nearText : (s.live ? Color.white.opacity(0.84) : Race.sub))
-                            .lineLimit(1)
-                        Spacer(minLength: 2)
-                        Age(s: s, fontSize: 7)
-                    }
-                    .padding(.horizontal, 1.5)
-                }
-            }
-        }
-        .padding(4.5)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black)
-    }
-
-    private func smallStat(_ k: String, _ v: String, hot: Bool = false, cold: Bool = false) -> some View {
-        let bg: Color = hot ? Race.hot : Race.cell
-        let bdr: Color = hot ? Race.hotBorder : (cold ? Race.coldBorder : Race.border)
-        return VStack(spacing: 0) {
-            Text(k)
-                .font(Race.font(5.8, .bold))
-                .tracking(0.45)
-                .foregroundStyle(hot ? .white : Race.sub)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-                .padding(.top, 2)
-            Text(v)
-                .font(Race.font(13, .heavy))
-                .foregroundStyle(hot ? .white : (cold ? Race.cold : .white))
+        let gearFg: Color = !s.live ? Race.offline : (red || near ? Race.hot : Race.green)
+        return HStack(spacing: 8) {
+            Text(s.gearText)
+                .font(Race.font(46, .heavy))
+                .foregroundStyle(gearFg)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(width: 40)
+            smallStat("COOLANT", s.coolant, hot: Race.isHot(s.coolant), cold: Race.isCold(s.coolant))
+            smallStat("OUT", s.ambient)
+            smallStat("INTAKE", s.intake)
+        }
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func smallStat(_ k: String, _ v: Int?, hot: Bool = false, cold: Bool = false) -> some View {
+        VStack(spacing: 1) {
+            Text(k)
+                .font(Race.font(8, .bold))
+                .tracking(0.5)
+                .foregroundStyle(hot ? Race.hot : Color.white.opacity(0.6))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(DashAttributes.ContentState.temp(v))
+                .font(Race.font(22, .heavy))
+                .foregroundStyle(hot ? Race.hot : (cold ? Race.cold : .white))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity)
-        .background(bg)
-        .overlay(RoundedRectangle(cornerRadius: Race.radiusSm - 1, style: .continuous).strokeBorder(bdr, lineWidth: hot ? 1.1 : 0.8))
-        .clipShape(RoundedRectangle(cornerRadius: Race.radiusSm - 1, style: .continuous))
     }
 
     // Lock Screen card (~360 × 160 pt)

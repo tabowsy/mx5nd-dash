@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 1.5
+- CarPlay Live Activity shows only the gear and COOLANT / OUT / INTAKE, with no background of its own (no shift lights, rpm, BEST, LIVE or timer line). Lock Screen card unchanged.
+
 ## 1.4
 - Antigravity's GT3 x iOS 18 redesign: Race, Classic and Modern looks in the app, and the Lock Screen, Dynamic Island and CarPlay Live Activity cards (rounded cards, SHIFT title at the redline). Minimal unchanged.
 
