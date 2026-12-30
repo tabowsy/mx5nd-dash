@@ -52,3 +52,18 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension: {NSExtensionPointIdentifier: com.apple.widgetkit-extension}
+  # Simulator-only screenshot tool for the widget views; not part of the app.
+  DashPreview:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - {path: Widget, excludes: [Bundle.swift]}
+      - Shared
+      - Preview
+    settings:
+      base: {PRODUCT_BUNDLE_IDENTIFIER: com.tabowsy.mx5nd-dash.preview}
+    info:
+      path: build/Preview-Info.plist
+      properties:
+        UILaunchScreen: {}

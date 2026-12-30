@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 12-30 d**. The iPh
 
 Newest first.
 
+## 12-30 n
+- App: new Race-style design by Antigravity for the Lock Screen card, Dynamic Island, CarPlay card and CarPlay widget: 15-LED shift light (3000 to 7200 rpm, shift at 6700), gear and RPM, speed, COOLANT / OUT / INTAKE / BEST cells, red alert for redline and hot coolant, LIVE / ALERT / NO DATA and the update timer with Hz.
+
 ## 12-30 m
 - App: the Live Activity sends a gear change right away instead of waiting for the next once-a-second update. iOS still decides when each screen shows it.
 

@@ -14,6 +14,11 @@ for n in 1 2; do rm -f "$DOC/selftest.json"; go check 25; xcrun simctl io "$DEV"
 rm -f "$DOC/selftest.json"; go live 8; cat "$DOC/selftest.json" | tee $O/live.txt; echo
 grep -q '"count": 1' $O/live.txt || { echo "Live Activity did not start"; exit 1; }
 xcrun simctl launch "$DEV" com.apple.Preferences >/dev/null; sleep 3; xcrun simctl io "$DEV" screenshot $O/island.png
+# Widget screens in several states, drawn by the DashPreview tool.
+xcodebuild -project MX5Dash.xcodeproj -target DashPreview -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO SYMROOT=build/pv -quiet build
+xcrun simctl install "$DEV" build/pv/Debug-iphonesimulator/DashPreview.app
+xcrun simctl launch "$DEV" com.tabowsy.mx5nd-dash.preview >/dev/null; sleep 8
+cp "$(xcrun simctl get_app_container "$DEV" com.tabowsy.mx5nd-dash.preview data)/Documents/preview.png" $O/widgets.png
 for l in race modern classic minimal; do go $l 8; xcrun simctl io "$DEV" screenshot $O/$l.png; done
 python3 - <<'P'
 import json
@@ -24,3 +29,4 @@ assert r['copied']=='yes' and r['fonts']>0, r
 P
 # Small copies in the build log, for a quick look without downloading the artifact.
 for f in $O/*.png; do sips -Z 900 -s format jpeg -s formatOptions 45 "$f" --out /tmp/s.jpg >/dev/null; echo "SHOT $(basename "$f" .png) $(base64 -i /tmp/s.jpg | tr -d '\n')"; done
+sips -Z 2400 -s format jpeg -s formatOptions 70 $O/widgets.png --out /tmp/w.jpg >/dev/null && echo "WIDE $(base64 -i /tmp/w.jpg | tr -d '\n')"
