@@ -6,6 +6,7 @@ Newest first.
 
 ## 1.3
 - App: the CarPlay widget is removed (Oscar's choice); the Live Activity declares only the small family for CarPlay, exactly as Apple's sample does.
+- The version is always shown small in the bottom-left corner of every screen.
 
 ## 1.2
 - App: the CarPlay widget finds the shared folder under the name the installer actually gave it (Sideloadly can rename it), so it can show the CAN values. When it still cannot, the NO CAN DATA screen shows a small line saying which shared folder it found.
