@@ -125,7 +125,9 @@ final class Live {
             return
         }
         // While data comes in, send once a second even if nothing changed, so the card's clock shows real delivery.
-        guard s.live || s != sent, force || Date().timeIntervalSince(lastSend) >= 1 else { return }
+        // A gear change goes out at once (at most 4 a second, so a slipping clutch does not flood iOS).
+        let shift = s.gear != sent?.gear && Date().timeIntervalSince(lastSend) >= 0.25
+        guard s.live || s != sent, force || shift || Date().timeIntervalSince(lastSend) >= 1 else { return }
         sent = s; lastSend = Date()
         let a = activity, t = stamped(s)
         Task { await a?.update(.init(state: t, staleDate: Date().addingTimeInterval(30))) }

@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 12-30 d**. The iPh
 
 Newest first.
 
+## 12-30 m
+- App: the Live Activity sends a gear change right away instead of waiting for the next once-a-second update. iOS still decides when each screen shows it.
+
 ## 12-30 l
 - App: the Live Activity and CarPlay widget say COOLANT instead of WATER.
 
