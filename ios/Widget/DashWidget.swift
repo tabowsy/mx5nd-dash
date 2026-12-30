@@ -47,7 +47,9 @@ struct DashLive: Widget {
                     HStack {
                         Label(DashAttributes.ContentState.temp(s.coolant), systemImage: "thermometer.medium").foregroundStyle(heat(s.coolant))
                         Spacer()
-                        Text("\(s.second.label) \(DashAttributes.ContentState.temp(s.second.value))")
+                        Text("OUT \(DashAttributes.ContentState.temp(s.ambient))")
+                        Spacer()
+                        Text("INTAKE \(DashAttributes.ContentState.temp(s.intake))")
                         Spacer()
                         Label(s.bestText, systemImage: "flag.checkered")
                     }.font(.subheadline.monospacedDigit())
@@ -79,7 +81,8 @@ struct DashCard: View {
             Text(s.gearText).font(.system(size: 40, weight: .heavy, design: .rounded)).foregroundStyle(s.live ? green : .gray)
             VStack(alignment: .leading, spacing: 1) {
                 row("WATER", DashAttributes.ContentState.temp(s.coolant), heat(s.coolant))
-                row(s.second.label, DashAttributes.ContentState.temp(s.second.value), .white)
+                row("OUT", DashAttributes.ContentState.temp(s.ambient), .white)
+                row("INTAKE", DashAttributes.ContentState.temp(s.intake), .white)
                 row("BEST", s.bestText, .white)
                 Age(s: s)
             }
@@ -90,7 +93,7 @@ struct DashCard: View {
     private func row(_ k: String, _ v: String, _ c: Color) -> some View {
         HStack(spacing: 4) {
             Text(k).font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-            Text(v).font(.system(size: 15, weight: .bold).monospacedDigit()).foregroundStyle(c)
+            Text(v).font(.system(size: 14, weight: .bold).monospacedDigit()).foregroundStyle(c)
         }
     }
 
@@ -110,7 +113,9 @@ struct DashCard: View {
                 HStack {
                     stat("WATER", DashAttributes.ContentState.temp(s.coolant), heat(s.coolant))
                     Spacer()
-                    stat(s.second.label, DashAttributes.ContentState.temp(s.second.value), .white)
+                    stat("OUT", DashAttributes.ContentState.temp(s.ambient), .white)
+                    Spacer()
+                    stat("INTAKE", DashAttributes.ContentState.temp(s.intake), .white)
                     Spacer()
                     stat(s.track.map { "BEST · \($0)" } ?? "BEST", s.bestText, .white)
                 }

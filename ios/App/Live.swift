@@ -8,7 +8,7 @@ import WidgetKit
 final class Live {
     static let channel = "00000001-0000-1000-8000-00805f9b34fb"
     private struct Sig { let id: UInt32; let o: Int }
-    private static let wanted = ["gear", "rpm", "spd", "clt", "oil", "iat"]
+    private static let wanted = ["gear", "rpm", "spd", "clt", "oil", "iat", "amb"]
     private var map: [String: Sig] = [:]
     private var v: [String: Double] = [:]
     private var seen: [String: Date] = [:]
@@ -19,7 +19,6 @@ final class Live {
     private var lastSend = Date.distantPast, lastTry = Date.distantPast
     private var timer: Timer?
     private var sends: [Date] = []                // updates sent, last 10 s
-    private var packets: [Date] = []              // CAN packets, last 2 s
     private var dismissed = false              // swiped away by the user: wait for the next connection
     var on: Bool {
         get { UserDefaults.standard.object(forKey: "liveActivity") as? Bool ?? true }
@@ -53,7 +52,6 @@ final class Live {
     func feed(_ d: Data) {
         guard d.count >= 5, !map.isEmpty else { return }
         let id = d.prefix(4).withUnsafeBytes { UInt32(littleEndian: $0.loadUnaligned(as: UInt32.self)) }
-        packets.append(Date())
         let body = d.dropFirst(4)
         var hit = false
         for (k, s) in map where s.id == id && s.o + 4 <= body.count {
@@ -83,17 +81,15 @@ final class Live {
     private var state: DashAttributes.ContentState {
         let fresh = seen.values.contains { Date().timeIntervalSince($0) < 5 }
         return .init(gear: value("gear", 5), rpm: value("rpm", 5), speed: value("spd", 5), coolant: value("clt"), oil: value("oil"),
-                     intake: value("iat"), best: best, track: track, live: fresh)
+                     intake: value("iat"), ambient: value("amb"), best: best, track: track, live: fresh)
     }
     /// Adds the timing fields; they change every time, so they are left out when comparing.
     private func stamped(_ s: DashAttributes.ContentState) -> DashAttributes.ContentState {
         let now = Date()
         sends.append(now); sends.removeAll { now.timeIntervalSince($0) > 10 }
-        packets.removeAll { now.timeIntervalSince($0) > 2 }
         var s = s
         s.at = now
         s.rate = sends.count > 1 ? Double(sends.count - 1) / max(now.timeIntervalSince(sends[0]), 1) : nil
-        s.can = packets.isEmpty ? nil : packets.count / 2
         return s
     }
 
@@ -108,7 +104,7 @@ final class Live {
     private func share(_ s: DashAttributes.ContentState) {
         guard !s.live || Date().timeIntervalSince(lastShare) >= 1 else { return }
         lastShare = Date()
-        DashStore.save(.init(coolant: s.coolant, oil: s.oil, intake: s.intake, gear: s.gear, best: s.best, track: s.track, at: Date(), live: s.live))
+        DashStore.save(.init(coolant: s.coolant, oil: s.oil, intake: s.intake, ambient: s.ambient, gear: s.gear, best: s.best, track: s.track, at: Date(), live: s.live))
         let gap: TimeInterval = UIApplication.shared.applicationState == .active ? 15 : 120
         if !s.live || Date().timeIntervalSince(lastReload) > gap { lastReload = Date(); WidgetCenter.shared.reloadAllTimelines() }
     }

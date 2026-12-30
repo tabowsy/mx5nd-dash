@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 12-30 d**. The iPh
 
 Newest first.
 
+## 12-30 k
+- App: Live Activity and CarPlay widget show water, outside (OUT) and intake (INTAKE) temperatures instead of oil/IAT. The rate line now only shows the screen updates (seconds since the last update, updates per second); the CAN rate is gone.
+
 ## 12-30 j
 - App: a small **MX5ND Dash** widget for the CarPlay Widgets page (and the Home Screen) with water temp, oil or intake temp, best run and how long ago it was updated. iOS refreshes widgets only every few minutes, so it is not live; the Live Activity stays as it was.
 

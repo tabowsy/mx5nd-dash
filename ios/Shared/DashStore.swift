@@ -7,6 +7,7 @@ enum DashStore {
         var coolant: Int?
         var oil: Int?
         var intake: Int?
+        var ambient: Int?
         var gear: Int?
         var best: Int?
         var track: String?

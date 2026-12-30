@@ -7,7 +7,7 @@ struct DashSmall: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "DashSmall", provider: SnapProvider()) { e in SnapView(snap: e.snap) }
             .configurationDisplayName("MX5ND Dash")
-            .description("Water and oil temperature and best run. Updates every few minutes.")
+            .description("Water, outside and intake temperature and best run. Updates every few minutes.")
             .supportedFamilies([.systemSmall])
     }
 }
@@ -15,7 +15,7 @@ struct DashSmall: Widget {
 struct SnapEntry: TimelineEntry { let date: Date; let snap: DashStore.Snap? }
 
 struct SnapProvider: TimelineProvider {
-    func placeholder(in c: Context) -> SnapEntry { SnapEntry(date: Date(), snap: .init(coolant: 88, oil: 95, intake: 31, gear: 3, best: 61230, track: nil, at: Date(), live: true)) }
+    func placeholder(in c: Context) -> SnapEntry { SnapEntry(date: Date(), snap: .init(coolant: 88, oil: 95, intake: 31, ambient: 22, gear: 3, best: 61230, track: nil, at: Date(), live: true)) }
     func getSnapshot(in c: Context, completion: @escaping (SnapEntry) -> Void) { completion(c.isPreview ? placeholder(in: c) : SnapEntry(date: Date(), snap: DashStore.load())) }
     func getTimeline(in c: Context, completion: @escaping (Timeline<SnapEntry>) -> Void) {
         completion(Timeline(entries: [SnapEntry(date: Date(), snap: DashStore.load())], policy: .after(Date().addingTimeInterval(300))))
@@ -25,10 +25,11 @@ struct SnapProvider: TimelineProvider {
 struct SnapView: View {
     let snap: DashStore.Snap?
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 2) {
             if let s = snap {
                 line("WATER", s.coolant.map { "\($0)°" } ?? "–", s.coolant.map { $0 >= 105 ? .red : $0 < 60 ? .cyan : .white } ?? .white)
-                line(s.oil != nil ? "OIL" : "IAT", (s.oil ?? s.intake).map { "\($0)°" } ?? "–", .white)
+                line("OUT", s.ambient.map { "\($0)°" } ?? "–", .white)
+                line("INTAKE", s.intake.map { "\($0)°" } ?? "–", .white)
                 line("BEST", best(s.best), .white)
                 Spacer(minLength: 0)
                 HStack(spacing: 3) {
@@ -50,7 +51,7 @@ struct SnapView: View {
         HStack(alignment: .firstTextBaseline) {
             Text(k).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
             Spacer()
-            Text(v).font(.system(size: 22, weight: .bold).monospacedDigit()).foregroundStyle(c)
+            Text(v).font(.system(size: 19, weight: .bold).monospacedDigit()).foregroundStyle(c)
         }
     }
     private func best(_ ms: Int?) -> String {
