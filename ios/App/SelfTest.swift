@@ -28,7 +28,7 @@ enum SelfTest {
         web.callAsyncJavaScript(report ? check : demo, arguments: report ? [:] : ["look": mode], in: nil, in: .page) { r in
             let out: String
             switch r { case .success(let v): out = String(describing: v); case .failure(let e): out = "FAILED \(e)" }
-            let u = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("selftest.json")
+            let u = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("selftest.json")
             try? out.write(to: u, atomically: true, encoding: .utf8)
         }
     }

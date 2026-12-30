@@ -10,7 +10,7 @@ const web = path.join(__dirname, '../build/web');
     localStorage.setItem('mx5map', JSON.stringify({name: 'Fake', ch: {rpm: {id: 1, o: 0}, gear: {id: 2, o: 0}, spd: {id: 2, o: 4}}}));
     const calls = window.calls = [], full = s => `0000${s}-0000-1000-8000-00805f9b34fb`, enc = u8 => btoa(String.fromCharCode(...u8));
     const pack = (id, ...f) => { const d = new DataView(new ArrayBuffer(4 + f.length * 4)); d.setUint32(0, id, true); f.forEach((x, i) => d.setFloat32(4 + i * 4, x)); return enc(new Uint8Array(d.buffer)) };
-    const pvt = () => { const u = new Uint8Array(100), d = new DataView(u.buffer); u.set([0xb5, 0x62, 1, 7, 92, 0]); d.setUint8(26, 3); d.setUint8(27, 1); d.setUint8(29, 14); d.setInt32(66, 20000, true); let a = 0, c = 0; for (let i = 2; i < 98; i++) { a = a + u[i] & 255; c = c + a & 255 } u[98] = a; u[99] = c; return u };
+    const pvt = () => { const u = new Uint8Array(100), d = new DataView(u.buffer); u.set([0xb5, 0x62, 1, 7, 92, 0]); d.setUint8(26, 3); d.setUint8(27, 1); d.setUint8(29, 14); d.setInt32(66, 20000, true); d.setInt32(30, 1215000000, true); d.setInt32(34, 250000000, true); let a = 0, c = 0; for (let i = 2; i < 98; i++) { a = a + u[i] & 255; c = c + a & 255 } u[98] = a; u[99] = c; return u };
     const timer = {};
     window.webkit = {messageHandlers: {native: {postMessage: async m => {
       calls.push(m);
@@ -48,6 +48,14 @@ const web = path.join(__dirname, '../build/web');
   await p.evaluate(() => { window.cancel = true; document.getElementById('ble').click() });
   await wait(() => document.getElementById('src').textContent.startsWith('Connection failed'));
   assert.match(await t('#log'), /choosing a device: cancelled/);
+  assert.equal(await p.evaluate(() => window.calls.some(c => c.op === 'save')), false);
+  // Recording starts only by hand, holds the GPS position, and is saved to Files when stopped.
+  await p.evaluate(() => document.getElementById('rec').click());
+  await p.waitForTimeout(600);
+  await p.evaluate(() => document.getElementById('rec').click());
+  await wait(() => window.calls.some(c => c.op === 'save'));
+  const sv = await p.evaluate(() => window.calls.find(c => c.op === 'save'));
+  assert.match(sv.name, /^mx5-\d{8}-\d{4}\.csv$/); assert.match(sv.text, /,lat,lon\n/); assert.match(sv.text, /,25\.0000000,121\.5000000\n/);
   await p.evaluate(() => document.getElementById('share').click());
   await wait(() => window.calls.some(c => c.op === 'share' && /^mx5-.*\.csv$/.test(c.name) && c.text.startsWith('t,rpm')));
   assert.deepEqual(errs, []);

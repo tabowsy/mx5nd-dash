@@ -87,6 +87,15 @@ final class DashController: UIViewController, WKNavigationDelegate, WKScriptMess
         case "awake":
             UIApplication.shared.isIdleTimerDisabled = true
             replyHandler(true, nil)
+        case "save":
+            let name = ((b["name"] as? String ?? "") as NSString).lastPathComponent
+            let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Recordings", isDirectory: true)
+            do {
+                guard name.hasSuffix(".csv") else { throw CocoaError(.fileWriteInvalidFileName) }
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                try (b["text"] as? String ?? "").write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
+                replyHandler(true, nil)
+            } catch { replyHandler(nil, "NetworkError: " + error.localizedDescription) }
         case "share":
             share(b, replyHandler)
         default:

@@ -62,6 +62,8 @@
     if (b && !b.hidden && b.textContent === label) b.click();
   };
   const def = (k, value) => Object.defineProperty(navigator, k, {value, configurable: true});
+  // A finished recording is also written to the app's Recordings folder in the Files app.
+  window.__saveFile = (name, text) => send('save', {name, text});
   def('bluetooth', bluetooth);
   def('clipboard', {writeText: text => send('copy', {text: String(text)})});
   def('canShare', o => o?.files?.length === 1);
