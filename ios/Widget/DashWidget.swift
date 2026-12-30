@@ -231,7 +231,7 @@ struct DashLive: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DashAttributes.self) { ctx in
             DashCard(s: ctx.state)
-                .activityBackgroundTint(.black)
+                .activityBackgroundTint(Color.black.opacity(0.35))
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { ctx in
             let s = ctx.state
@@ -405,119 +405,46 @@ struct DashCard: View {
         .frame(maxWidth: .infinity)
     }
 
-    // Lock Screen card (~360 × 160 pt)
+    // Lock Screen card: the same idea as CarPlay, gear plus three temperatures, see-through.
     private var large: some View {
         let near = Race.isNear(s)
         let red = Race.isRed(s)
-        let hot = Race.isHot(s.coolant)
-        let alert = hot || red
-        let gearFg: Color = !s.live ? Race.offline : (red ? .white : (near ? Race.hot : Race.green))
-        let rpmFg: Color = !s.live ? Race.offline : (red || near ? Race.hot : .white)
-        let bestLabel = s.track.map { "BEST · \($0.uppercased())" } ?? "BEST"
-
-        return VStack(spacing: 5) {
-            ShiftStrip(rpm: s.rpm, live: s.live, height: 14, padding: 2.5, gap: 2.5, housingRadius: 7, ledRadius: 2.5)
-
-            HStack(spacing: 5) {
-                RaceCell(
-                    title: !s.live ? "OFF" : (red ? "SHIFT" : "GEAR"),
-                    showDot: s.live && !red && !near,
-                    dotColor: Race.green,
-                    alertHot: red,
-                    alertNear: near,
-                    headerSize: 8,
-                    headerVPadding: 2,
-                    headerHPadding: 7,
-                    cellBg: Race.gearCell
-                ) {
-                    Text(s.gearText)
-                        .font(Race.font(54, .heavy))
-                        .foregroundStyle(gearFg)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                }
-                .frame(width: 80)
-
-                RaceCell(
-                    title: "RPM",
-                    titleTrailing: "SHIFT \(String(format: "%.1f", Double(Race.shiftRPM) / 1000.0))K",
-                    alertNear: near,
-                    headerSize: 8,
-                    headerVPadding: 2,
-                    headerHPadding: 7
-                ) {
-                    HStack(spacing: 8) {
-                        HStack(alignment: .lastTextBaseline, spacing: 4) {
-                            Text(s.rpm.map(String.init) ?? "–")
-                                .font(Race.font(48, .heavy))
-                                .foregroundStyle(rpmFg)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.6)
-                            Text("RPM")
-                                .font(Race.font(9.5, .bold))
-                                .tracking(0.8)
-                                .foregroundStyle(Race.sub)
-                        }
-                        Spacer(minLength: 4)
-                        Rectangle().fill(Race.sep).frame(width: 1).padding(.vertical, 6)
-                        VStack(alignment: .trailing, spacing: 0) {
-                            Text("SPEED")
-                                .font(Race.font(7.5, .bold))
-                                .tracking(0.8)
-                                .foregroundStyle(Race.sub)
-                            Text(s.speed.map(String.init) ?? "–")
-                                .font(Race.font(24, .heavy))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                            Text("KM/H")
-                                .font(Race.font(7.5, .bold))
-                                .tracking(0.6)
-                                .foregroundStyle(Race.sub)
-                        }
-                    }
-                    .padding(.horizontal, 10)
-                }
+        let gearFg: Color = !s.live ? Race.offline : (red || near ? Race.hot : Race.green)
+        return HStack(spacing: 14) {
+            VStack(spacing: 0) {
+                Text("GEAR")
+                    .font(Race.font(10, .bold))
+                    .tracking(0.8)
+                    .foregroundStyle(Color.white.opacity(0.6))
+                Text(s.gearText)
+                    .font(Race.font(64, .heavy))
+                    .foregroundStyle(gearFg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
-
-            HStack(spacing: 5) {
-                stat("COOLANT", DashAttributes.ContentState.temp(s.coolant), hot: hot, cold: Race.isCold(s.coolant))
-                stat("OUT", DashAttributes.ContentState.temp(s.ambient))
-                stat("INTAKE", DashAttributes.ContentState.temp(s.intake))
-                stat(bestLabel, s.bestText, accent: hot ? Race.hot : Race.green, best: true)
-            }
-            .frame(height: 46)
-
-            HStack {
-                HStack(spacing: 4) {
-                    Circle()
-                        .fill(alert ? Race.hot : (s.live ? Race.green : Race.offline))
-                        .frame(width: 5, height: 5)
-                    Text(alert ? "ALERT" : (s.live ? "LIVE" : "NO DATA"))
-                        .font(Race.font(8.5, .bold))
-                        .tracking(0.8)
-                        .foregroundStyle(alert ? Race.nearText : (s.live ? Color.white.opacity(0.84) : Race.sub))
-                }
-                Spacer()
-                Age(s: s, fontSize: 8.5)
-            }
-            .padding(.horizontal, 3)
+            .frame(width: 70)
+            stat("COOLANT", s.coolant, hot: Race.isHot(s.coolant), cold: Race.isCold(s.coolant))
+            stat("OUT", s.ambient)
+            stat("INTAKE", s.intake)
         }
-        .foregroundStyle(.white)
-        .padding(8)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black)
     }
 
-    private func stat(_ k: String, _ v: String, hot: Bool = false, cold: Bool = false, accent: Color? = nil, best: Bool = false) -> some View {
-        RaceCell(title: k, alertHot: hot, alertCold: cold, accentLeft: accent, headerSize: 7.5, headerVPadding: 1.5, headerHPadding: 6) {
-            Text(v)
-                .font(Race.font(best ? 16 : 20, .heavy))
-                .foregroundStyle(hot ? .white : (cold ? Race.cold : .white))
+    private func stat(_ k: String, _ v: Int?, hot: Bool = false, cold: Bool = false) -> some View {
+        VStack(spacing: 2) {
+            Text(k)
+                .font(Race.font(10, .bold))
+                .tracking(0.6)
+                .foregroundStyle(hot ? Race.hot : Color.white.opacity(0.6))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 7)
+            Text(DashAttributes.ContentState.temp(v))
+                .font(Race.font(34, .heavy))
+                .foregroundStyle(hot ? Race.hot : (cold ? Race.cold : .white))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity)
     }

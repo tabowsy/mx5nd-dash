@@ -29,15 +29,15 @@ enum Sheet {
 
     static func label(_ t: String) -> some View { Text(t).font(.system(size: 11, weight: .semibold)).foregroundStyle(.gray) }
     static func box<V: View>(_ v: V, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat) -> some View {
-        v.frame(width: w, height: h).background(Color.black).clipShape(RoundedRectangle(cornerRadius: r))
+        v.frame(width: w, height: h).background(LinearGradient(colors: [Color(white: 0.42), Color(white: 0.22)], startPoint: .topLeading, endPoint: .bottomTrailing)).clipShape(RoundedRectangle(cornerRadius: r))
     }
 
     @MainActor static func render() {
         let sheet = HStack(alignment: .top, spacing: 24) {
             VStack(alignment: .leading, spacing: 8) {
-                label("A. LOCK SCREEN (360×160)")
+                label("A. LOCK SCREEN (360×160, grey = what shows through)")
                 ForEach(0..<states.count, id: \.self) { i in
-                    label(states[i].0); box(DashCard(s: states[i].1, forced: .medium), 360, 160, 22)
+                    label(states[i].0); box(DashCard(s: states[i].1, forced: .medium).background(Color.black.opacity(0.35)), 360, 160, 22)
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
@@ -45,10 +45,6 @@ enum Sheet {
                 ForEach(0..<states.count, id: \.self) { i in
                     label(states[i].0); box(DashCard(s: states[i].1, forced: .small), 170, 80, 12)
                 }
-                label("D. CARPLAY WIDGET (170×170)").padding(.top, 12)
-                label("Normal"); box(SnapView(snap: snap(88, 61230)), 170, 170, 20)
-                label("Hot, long best"); box(SnapView(snap: snap(108, 754560)), 170, 170, 20)
-                label("No data"); box(SnapView(snap: nil), 170, 170, 20)
             }
         }
         .padding(20).background(Color(white: 0.12)).environment(\.colorScheme, .dark)
