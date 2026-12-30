@@ -153,6 +153,12 @@ struct SnapView: View {
                         .font(SmallRace.font(12, .medium))
                         .foregroundStyle(SmallRace.sub)
                         .fixedSize(horizontal: false, vertical: true)
+                    // Tells us whether the widget can see the app's shared folder at all.
+                    Text(DashStore.status)
+                        .font(SmallRace.font(7, .medium))
+                        .foregroundStyle(SmallRace.sub.opacity(0.7))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.6)
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

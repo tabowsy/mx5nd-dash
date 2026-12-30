@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 1.2
+- App: the CarPlay widget finds the shared folder under the name the installer actually gave it (Sideloadly can rename it), so it can show the CAN values. When it still cannot, the NO CAN DATA screen shows a small line saying which shared folder it found.
+
 ## 1.1
 - Page: Antigravity's new Classic look (analog gauges in the style of an old sports-car dash, analog stopwatch for timing) and its Race changes (shift lights start at 3000 rpm and light green, amber, red like the CarPlay card; rpm needle dims without data).
 
