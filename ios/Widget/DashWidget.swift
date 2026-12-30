@@ -382,6 +382,12 @@ struct DashCard: View {
         }
         .padding(.horizontal, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { art }
+    }
+
+    /// The app icon's car drawing, very faint, behind the numbers.
+    private var art: some View {
+        Image("CarArt").resizable().scaledToFill().opacity(0.18)
     }
 
     private func smallStat(_ k: String, _ v: Int?, hot: Bool = false, cold: Bool = false) -> some View {
@@ -426,6 +432,7 @@ struct DashCard: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { art }
     }
 
     private func stat(_ k: String, _ v: Int?, hot: Bool = false, cold: Bool = false) -> some View {

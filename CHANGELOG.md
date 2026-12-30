@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 1.8
+- Live Activity: the app icon's car drawing as a very faint background on the Lock Screen and CarPlay cards.
+
 ## 1.7
 - Live Activity ends when the app is closed (swiped away), and after 2 minutes without CAN data (was 10 minutes).
 - Live Activity temperatures without the ° sign, and bigger numbers.
