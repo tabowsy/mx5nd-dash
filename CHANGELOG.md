@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 12-30 d**. The iPh
 
 Newest first.
 
+## 12-30 o
+- App: Lock Screen card and Dynamic Island: COOLANT, OUT, INTAKE and BEST cells now share the width (BEST used to squeeze the others into thin strips).
+
 ## 12-30 n
 - App: new Race-style design by Antigravity for the Lock Screen card, Dynamic Island, CarPlay card and CarPlay widget: 15-LED shift light (3000 to 7200 rpm, shift at 6700), gear and RPM, speed, COOLANT / OUT / INTAKE / BEST cells, red alert for redline and hot coolant, LIVE / ALERT / NO DATA and the update timer with Hz.
 

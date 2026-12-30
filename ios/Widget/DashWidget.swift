@@ -330,7 +330,6 @@ struct DashLive: Widget {
                 .padding(.vertical, 2)
         }
         .frame(maxWidth: .infinity)
-        .layoutPriority(wide ? 1 : 0)
     }
 }
 
@@ -559,6 +558,5 @@ struct DashCard: View {
                 .padding(.horizontal, 6)
         }
         .frame(maxWidth: .infinity)
-        .layoutPriority(best ? 1 : 0)
     }
 }
