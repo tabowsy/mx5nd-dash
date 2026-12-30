@@ -19,7 +19,7 @@ targets:
     info:
       path: build/Info.plist
       properties:
-        CFBundleDisplayName: MX-5
+        CFBundleDisplayName: mx5nd dash
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSBluetoothAlwaysUsageDescription: Reads live data from your CAN box and Dragy.
