@@ -29,6 +29,7 @@ jobs:
           codesign -f -s - --entitlements Widget/Widget.entitlements "$A/PlugIns/DashLive.appex"
           codesign -f -s - --entitlements App/App.entitlements "$A"
           codesign -d --entitlements - "$A/PlugIns/DashLive.appex" | grep -q group.com.tabowsy.mx5nd-dash
+          echo "Home Screen name: $(/usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$A/Info.plist")"
           (cd build/ipa && zip -qry ../MX5Dash.ipa Payload) && ls -la build/MX5Dash.ipa
       - uses: actions/upload-artifact@v4
         with: {name: MX5Dash-ipa, path: ios/build/MX5Dash.ipa, if-no-files-found: error}
