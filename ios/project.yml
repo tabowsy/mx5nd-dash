@@ -44,7 +44,7 @@ targets:
     deploymentTarget: "18.0"
     sources: [Widget, Shared]
     settings:
-      base: {PRODUCT_BUNDLE_IDENTIFIER: com.tabowsy.mx5nd-dash.live, CODE_SIGN_ENTITLEMENTS: Widget/Widget.entitlements}
+      base: {PRODUCT_BUNDLE_IDENTIFIER: com.tabowsy.mx5nd-dash.live, CODE_SIGN_ENTITLEMENTS: Widget/Widget.entitlements, ASSETCATALOG_COMPILER_APPICON_NAME: ""}
     info:
       path: build/Live-Info.plist
       properties:
@@ -62,7 +62,7 @@ targets:
       - Shared
       - Preview
     settings:
-      base: {PRODUCT_BUNDLE_IDENTIFIER: com.tabowsy.mx5nd-dash.preview}
+      base: {PRODUCT_BUNDLE_IDENTIFIER: com.tabowsy.mx5nd-dash.preview, ASSETCATALOG_COMPILER_APPICON_NAME: ""}
     info:
       path: build/Preview-Info.plist
       properties:
