@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 1.3
+- App: the CarPlay widget is removed (Oscar's choice); the Live Activity declares only the small family for CarPlay, exactly as Apple's sample does.
+
 ## 1.2
 - App: the CarPlay widget finds the shared folder under the name the installer actually gave it (Sideloadly can rename it), so it can show the CAN values. When it still cannot, the NO CAN DATA screen shows a small line saying which shared folder it found.
 

@@ -315,7 +315,7 @@ struct DashLive: Widget {
             }
             .keylineTint(Race.keyline(s))
         }
-        .supplementalActivityFamilies([.small, .medium])
+        .supplementalActivityFamilies([.small])
     }
 
     private func diStat(_ k: String, _ v: String, hot: Bool = false, cold: Bool = false, accent: Color? = nil, wide: Bool = false) -> some View {
