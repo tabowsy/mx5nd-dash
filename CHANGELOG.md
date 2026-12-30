@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 1.4
+- Antigravity's GT3 x iOS 18 redesign: Race, Classic and Modern looks in the app, and the Lock Screen, Dynamic Island and CarPlay Live Activity cards (rounded cards, SHIFT title at the redline). Minimal unchanged.
+
 ## 1.3
 - App: the CarPlay widget is removed (Oscar's choice); the Live Activity declares only the small family for CarPlay, exactly as Apple's sample does.
 - The version is always shown small in the bottom-left corner of every screen.

@@ -27,21 +27,22 @@ struct SnapProvider: TimelineProvider {
     }
 }
 
-// File-private copy of Race tokens so DashSmall compiles cleanly with or without DashWidget.swift.
+// File-private copy of unified GT3 × iOS 18 tokens so DashSmall compiles cleanly with or without DashWidget.swift.
 private enum SmallRace {
-    static let cell = Color(red: 0.035, green: 0.039, blue: 0.047)      // #090a0c
-    static let header = Color(red: 0.078, green: 0.090, blue: 0.110)    // #14171c
-    static let sep = Color(red: 0.149, green: 0.169, blue: 0.204)       // #262b34
-    static let border = Color(red: 0.184, green: 0.208, blue: 0.251)    // #2f3540
-    static let sub = Color(red: 0.561, green: 0.596, blue: 0.651)       // #8f98a6
+    static let cell = Color(red: 0.047, green: 0.055, blue: 0.071)      // #0c0e12
+    static let header = Color(red: 0.075, green: 0.090, blue: 0.114)    // #13171d
+    static let sep = Color(red: 0.133, green: 0.153, blue: 0.188)       // #222730
+    static let border = Color(red: 0.153, green: 0.176, blue: 0.220)    // #272d38
+    static let topSheen = Color.white.opacity(0.05)
+    static let sub = Color(red: 0.557, green: 0.596, blue: 0.659)       // #8e98a8
     static let green = Color(red: 0.0, green: 0.910, blue: 0.353)       // #00e85a
-    static let hot = Color(red: 1.0, green: 0.141, blue: 0.110)         // #ff241c
+    static let hot = Color(red: 1.0, green: 0.176, blue: 0.125)         // #ff2d20
     static let hotHeader = Color(red: 0.722, green: 0.071, blue: 0.047) // #b8120c
-    static let hotBorder = Color(red: 1.0, green: 0.416, blue: 0.384)   // #ff6a62
+    static let hotBorder = Color(red: 1.0, green: 0.412, blue: 0.380)   // #ff6961
     static let cold = Color(red: 0.196, green: 0.824, blue: 1.0)        // #32d2ff
     static let coldBorder = Color(red: 0.196, green: 0.824, blue: 1.0).opacity(0.55)
     static let offline = Color(red: 0.424, green: 0.447, blue: 0.486)
-    static let radius: CGFloat = 3
+    static let radius: CGFloat = 10
 
     static func font(_ size: CGFloat, _ weight: Font.Weight = .heavy) -> Font {
         .system(size: size, weight: weight).width(.condensed).monospacedDigit()
@@ -52,17 +53,16 @@ struct SnapView: View {
     let snap: DashStore.Snap?
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 5) {
             if let s = snap {
                 let isHot = (s.coolant ?? 0) >= 105
                 let isCold = s.coolant.map { $0 < 60 } ?? false
 
-                // Top motorsport bar
                 HStack {
                     Text("MX5ND")
                         .font(SmallRace.font(9.5, .heavy))
                         .tracking(1.1)
-                        .foregroundStyle(Color.white.opacity(0.9))
+                        .foregroundStyle(Color.white.opacity(0.92))
                     Spacer()
                     HStack(spacing: 4) {
                         Circle()
@@ -74,14 +74,13 @@ struct SnapView: View {
                             .foregroundStyle(isHot ? SmallRace.hot : (s.live ? SmallRace.green : SmallRace.sub))
                     }
                 }
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2.5)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
                 .background(SmallRace.header)
-                .overlay(RoundedRectangle(cornerRadius: SmallRace.radius).strokeBorder(SmallRace.sep, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: SmallRace.radius))
+                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(SmallRace.sep, lineWidth: 0.9))
+                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
 
-                // Main temp grid: hero COOLANT + stacked OUT / INTAKE
-                HStack(spacing: 4) {
+                HStack(spacing: 5) {
                     tile(
                         "COOLANT",
                         s.coolant.map { "\($0)°" } ?? "–",
@@ -92,7 +91,7 @@ struct SnapView: View {
                     )
                     .frame(maxWidth: .infinity)
 
-                    VStack(spacing: 4) {
+                    VStack(spacing: 5) {
                         tile("OUT", s.ambient.map { "\($0)°" } ?? "–", valueSize: 19, alignment: .trailing)
                         tile("INTAKE", s.intake.map { "\($0)°" } ?? "–", valueSize: 19, alignment: .trailing)
                     }
@@ -100,7 +99,6 @@ struct SnapView: View {
                 }
                 .frame(maxHeight: .infinity)
 
-                // Best lap cell with Race green left bar
                 tile(
                     "BEST",
                     best(s.best),
@@ -110,7 +108,6 @@ struct SnapView: View {
                 )
                 .frame(height: 46)
 
-                // Relative update age footer
                 HStack(spacing: 4) {
                     Circle()
                         .fill(s.live ? SmallRace.green : SmallRace.offline)
@@ -122,13 +119,13 @@ struct SnapView: View {
                 .font(SmallRace.font(9.5, .bold))
                 .foregroundStyle(SmallRace.sub)
                 .lineLimit(1)
-                .padding(.horizontal, 2)
+                .padding(.horizontal, 3)
             } else {
                 HStack {
                     Text("MX5ND")
                         .font(SmallRace.font(9.5, .heavy))
                         .tracking(1.1)
-                        .foregroundStyle(Color.white.opacity(0.9))
+                        .foregroundStyle(Color.white.opacity(0.92))
                     Spacer()
                     HStack(spacing: 4) {
                         Circle().fill(SmallRace.offline).frame(width: 5, height: 5)
@@ -138,11 +135,11 @@ struct SnapView: View {
                             .foregroundStyle(SmallRace.sub)
                     }
                 }
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2.5)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
                 .background(SmallRace.header)
-                .overlay(RoundedRectangle(cornerRadius: SmallRace.radius).strokeBorder(SmallRace.sep, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: SmallRace.radius))
+                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(SmallRace.sep, lineWidth: 0.9))
+                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 5) {
                     Spacer(minLength: 0)
@@ -153,23 +150,17 @@ struct SnapView: View {
                         .font(SmallRace.font(12, .medium))
                         .foregroundStyle(SmallRace.sub)
                         .fixedSize(horizontal: false, vertical: true)
-                    // Tells us whether the widget can see the app's shared folder at all.
-                    Text(DashStore.status)
-                        .font(SmallRace.font(7, .medium))
-                        .foregroundStyle(SmallRace.sub.opacity(0.7))
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.6)
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 10)
                 .background(SmallRace.cell)
-                .overlay(RoundedRectangle(cornerRadius: SmallRace.radius).strokeBorder(SmallRace.border, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: SmallRace.radius))
+                .overlay(RoundedRectangle(cornerRadius: SmallRace.radius, style: .continuous).strokeBorder(SmallRace.border, lineWidth: 0.9))
+                .clipShape(RoundedRectangle(cornerRadius: SmallRace.radius, style: .continuous))
             }
         }
         .foregroundStyle(.white)
-        .padding(8)
+        .padding(9)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .containerBackground(.black, for: .widget)
     }
@@ -187,16 +178,16 @@ struct SnapView: View {
             HStack {
                 Text(label)
                     .font(SmallRace.font(8, .bold))
-                    .tracking(0.8)
+                    .tracking(0.85)
                     .foregroundStyle(hot ? .white : SmallRace.sub)
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 5)
+            .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(hot ? SmallRace.hotHeader : SmallRace.header)
             .overlay(alignment: .bottom) {
-                Rectangle().fill(hot ? Color.white.opacity(0.32) : SmallRace.sep).frame(height: 0.75)
+                Rectangle().fill(hot ? Color.white.opacity(0.28) : SmallRace.sep).frame(height: 0.75)
             }
 
             Text(value)
@@ -208,13 +199,16 @@ struct SnapView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
         }
         .background(hot ? SmallRace.hot : SmallRace.cell)
+        .overlay(alignment: .top) {
+            if !hot { Rectangle().fill(SmallRace.topSheen).frame(height: 1) }
+        }
         .overlay(alignment: .leading) {
             if let accent = accentLeft, !hot {
-                Rectangle().fill(accent).frame(width: 2.5)
+                Rectangle().fill(accent).frame(width: 3)
             }
         }
-        .overlay(RoundedRectangle(cornerRadius: SmallRace.radius).strokeBorder(hot ? SmallRace.hotBorder : (cold ? SmallRace.coldBorder : SmallRace.border), lineWidth: hot ? 1.25 : 1))
-        .clipShape(RoundedRectangle(cornerRadius: SmallRace.radius))
+        .overlay(RoundedRectangle(cornerRadius: SmallRace.radius, style: .continuous).strokeBorder(hot ? SmallRace.hotBorder : (cold ? SmallRace.coldBorder : SmallRace.border), lineWidth: hot ? 1.25 : 0.9))
+        .clipShape(RoundedRectangle(cornerRadius: SmallRace.radius, style: .continuous))
     }
 
     private func best(_ ms: Int?) -> String {
