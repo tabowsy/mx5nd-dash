@@ -8,7 +8,7 @@ struct DashWidgets: WidgetBundle {
 }
 
 private let green = Color(red: 0.25, green: 1, blue: 0.4)
-private func tint(_ c: Int?) -> Color { guard let c else { return .white }; return c >= 105 ? .red : c < 60 ? .cyan : .white }
+private func heat(_ c: Int?) -> Color { guard let c else { return .white }; return c >= 105 ? .red : c < 60 ? .cyan : .white }
 
 struct DashLive: Widget {
     var body: some WidgetConfiguration {
@@ -30,7 +30,7 @@ struct DashLive: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack {
-                        Label(DashAttributes.ContentState.temp(s.coolant), systemImage: "thermometer.medium").foregroundStyle(tint(s.coolant))
+                        Label(DashAttributes.ContentState.temp(s.coolant), systemImage: "thermometer.medium").foregroundStyle(heat(s.coolant))
                         Spacer()
                         Text("\(s.second.label) \(DashAttributes.ContentState.temp(s.second.value))")
                         Spacer()
@@ -40,7 +40,7 @@ struct DashLive: Widget {
             } compactLeading: {
                 Text(s.gearText).font(.headline.weight(.heavy)).foregroundStyle(s.live ? green : .gray)
             } compactTrailing: {
-                Text(DashAttributes.ContentState.temp(s.coolant)).font(.caption.monospacedDigit()).foregroundStyle(tint(s.coolant))
+                Text(DashAttributes.ContentState.temp(s.coolant)).font(.caption.monospacedDigit()).foregroundStyle(heat(s.coolant))
             } minimal: {
                 Text(s.gearText).font(.headline.weight(.heavy)).foregroundStyle(s.live ? green : .gray)
             }
@@ -62,7 +62,7 @@ struct DashCard: View {
         HStack(spacing: 10) {
             Text(s.gearText).font(.system(size: 40, weight: .heavy, design: .rounded)).foregroundStyle(s.live ? green : .gray)
             VStack(alignment: .leading, spacing: 1) {
-                row("WATER", DashAttributes.ContentState.temp(s.coolant), tint(s.coolant))
+                row("WATER", DashAttributes.ContentState.temp(s.coolant), heat(s.coolant))
                 row(s.second.label, DashAttributes.ContentState.temp(s.second.value), .white)
                 row("BEST", s.bestText, .white)
             }
@@ -91,7 +91,7 @@ struct DashCard: View {
                     Text(s.rpm.map { "\($0) rpm" } ?? "–").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 HStack {
-                    stat("WATER", DashAttributes.ContentState.temp(s.coolant), tint(s.coolant))
+                    stat("WATER", DashAttributes.ContentState.temp(s.coolant), heat(s.coolant))
                     Spacer()
                     stat(s.second.label, DashAttributes.ContentState.temp(s.second.value), .white)
                     Spacer()
