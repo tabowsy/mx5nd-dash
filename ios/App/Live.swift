@@ -8,12 +8,23 @@ import WidgetKit
 final class Live {
     static let channel = "00000001-0000-1000-8000-00805f9b34fb"
     private struct Sig { let id: UInt32; let o: Int }
-    private static let wanted = ["gear", "rpm", "spd", "clt", "oil", "iat", "amb"]
+    private static let wanted = ["gear", "rpm", "spd", "clt", "oil", "iat", "amb", "tp0", "tp1", "tp2", "tp3"]
     private var map: [String: Sig] = [:]
     private var v: [String: Double] = [:]
     private var seen: [String: Date] = [:]
     private var best: Int?
     private var track: String?
+    // 2.0: mode and timing events from the page (the page times laps from the Dragy, so only while it runs)
+    private var mode: String?
+    private var lap: Int?, lapStart: Date?, stage: Bool?, last: Int?
+    private var split: Int?, splitNo: Int?, splitAt = Date.distantPast
+    private var done: Int?, doneGain: Int?, doneAt = Date.distantPast
+    // Trip: km and seconds of driving since the CAN box connected; a stop of up to 10 minutes keeps the trip.
+    // Counted here so it goes on in the background.
+    private var tripKm = UserDefaults.standard.double(forKey: "tripKm")
+    private var tripSec = UserDefaults.standard.double(forKey: "tripSec")
+    private var tripAt = UserDefaults.standard.object(forKey: "tripAt") as? Date ?? .distantPast
+    private var spdAt: Date?, tripSaved = Date.distantPast
     private var activity: Activity<DashAttributes>?
     private var sent: DashAttributes.ContentState?
     private var lastSend = Date.distantPast, lastTry = Date.distantPast
@@ -45,8 +56,23 @@ final class Live {
         _ = done.wait(timeout: .now() + 2)
     }
 
-    /// From the page: {map: {key: {id, o, i16}}, best: ms or null, track: name or null}
+    /// From the page: {map: {key: {id, o, i16}}, best: ms or null, track: name or null}, and in 2.0 also
+    /// {mode}, {lap: {n, start, stage} or null}, {split: {d, n}}, {done: {ms, gain}}, {tripReset}, {peek} (only asks).
     func configure(_ b: [String: Any]) -> [String: Any] {
+        var info: [String: Any] { ["on": on, "enabled": ActivityAuthorizationInfo().areActivitiesEnabled, "signals": map.count, "running": activity != nil, "trip": [tripKm, tripSec]] }
+        if b["peek"] != nil { return info }
+        if let m = b["mode"] as? String { mode = m }
+        if b.keys.contains("lap") {
+            if let l = b["lap"] as? [String: Any] {
+                lap = (l["n"] as? NSNumber)?.intValue
+                lapStart = (l["start"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) }
+                stage = l["stage"] as? Bool
+                split = nil; splitNo = nil
+            } else { lap = nil; lapStart = nil }
+        }
+        if let x = b["split"] as? [String: Any] { split = (x["d"] as? NSNumber)?.intValue; splitNo = (x["n"] as? NSNumber)?.intValue; splitAt = Date() }
+        if let x = b["done"] as? [String: Any] { done = (x["ms"] as? NSNumber)?.intValue; doneGain = (x["gain"] as? NSNumber)?.intValue; last = done; doneAt = Date() }
+        if b["tripReset"] != nil { tripKm = 0; tripSec = 0; tripAt = Date(); saveTrip() }
         if let m = b["map"] as? [String: Any] {
             map = [:]
             for k in Self.wanted {
@@ -59,7 +85,21 @@ final class Live {
         if b.keys.contains("track") { track = b["track"] as? String }
         if let o = b["on"] as? Bool { on = o }
         push(force: true)
-        return ["on": on, "enabled": ActivityAuthorizationInfo().areActivitiesEnabled, "signals": map.count, "running": activity != nil]
+        return info
+    }
+
+    private func saveTrip() {
+        tripSaved = Date()
+        let d = UserDefaults.standard
+        d.set(tripKm, forKey: "tripKm"); d.set(tripSec, forKey: "tripSec"); d.set(tripAt, forKey: "tripAt")
+    }
+    private func countTrip(_ kmh: Double) {
+        let now = Date()
+        if now.timeIntervalSince(tripAt) > 600 { tripKm = 0; tripSec = 0 }
+        let dt = min(spdAt.map { now.timeIntervalSince($0) } ?? 0, 2)
+        spdAt = now; tripAt = now
+        tripKm += max(kmh, 0) * dt / 3600; tripSec += dt
+        if now.timeIntervalSince(tripSaved) > 10 { saveTrip() }
     }
 
     /// One notification from the CAN box's data channel: 4-byte id (little endian), then the frame.
@@ -73,14 +113,15 @@ final class Live {
             let bits = body[start..<start + 4].reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
             var x = Double(Float(bitPattern: bits))
             guard x.isFinite else { continue }
-            if k == "spd" { x *= 3.6 }
+            if k == "spd" { x *= 3.6; countTrip(x) }
+            if k.hasPrefix("tp") { x *= 0.145037738 }   // kPa to psi
             v[k] = x; seen[k] = Date(); hit = true
         }
         if hit { push(force: false) }
     }
 
     /// The CAN box went away (or the page disconnected it).
-    func gone() { if let t = seen.values.max() { lastData = t }; v = [:]; seen = [:]; push(force: true); dismissed = false }
+    func gone() { if let t = seen.values.max() { lastData = t }; v = [:]; seen = [:]; spdAt = nil; saveTrip(); push(force: true); dismissed = false }
     private var lastData = Date()
 
     func stop() {
@@ -95,8 +136,30 @@ final class Live {
     }
     private var state: DashAttributes.ContentState {
         let fresh = seen.values.contains { Date().timeIntervalSince($0) < 5 }
-        return .init(gear: value("gear", 5), rpm: value("rpm", 5), speed: value("spd", 5), coolant: value("clt"), oil: value("oil"),
+        var s = DashAttributes.ContentState(gear: value("gear", 5), rpm: value("rpm", 5), speed: value("spd", 5), coolant: value("clt"), oil: value("oil"),
                      intake: value("iat"), ambient: value("amb"), best: best, track: track, live: fresh)
+        let now = Date()
+        s.mode = mode ?? "street"
+        s.lap = lap; s.lapStart = lapStart; s.stage = stage; s.last = last
+        s.split = split; s.splitNo = splitNo; s.splitNew = split != nil && now.timeIntervalSince(splitAt) < 5
+        if now.timeIntervalSince(doneAt) < 30 { s.done = done; s.doneGain = doneGain }
+        let tp = (0..<4).map { i -> Double in
+            guard let x = v["tp\(i)"], let t = seen["tp\(i)"], now.timeIntervalSince(t) < 15 else { return 0 }
+            return (x * 10).rounded() / 10
+        }
+        if tp.contains(where: { $0 > 0 }) { s.tyres = tp }
+        if tripSec > 0 { s.trip = (tripKm * 10).rounded() / 10 }
+        // the worst warning: coolant or intake too hot (red), a tyre low on the street (amber, red below 22 psi)
+        var al: [(Bool, String)] = []
+        if let c = s.coolant, c >= 110 { al.append((true, "COOLANT \(c)")) }
+        if let i = s.intake, i >= 60 { al.append((true, "INTAKE \(i)")) }
+        if s.mode != "track" {
+            for (i, p) in tp.enumerated() where p > 0 && p < 26 {
+                al.append((p < 22, "TYRE LOW \(["FL", "FR", "RL", "RR"][i]) \(String(format: "%.1f", p))"))
+            }
+        }
+        if let a = al.first(where: { $0.0 }) ?? al.first { s.alert = a.1; s.alertRed = a.0 }
+        return s
     }
     /// Adds the timing fields; they change every time, so they are left out when comparing.
     private func stamped(_ s: DashAttributes.ContentState) -> DashAttributes.ContentState {
@@ -128,6 +191,9 @@ final class Live {
 
     static func same(_ a: DashAttributes.ContentState, _ b: DashAttributes.ContentState) -> Bool {
         a.gear == b.gear && a.coolant == b.coolant && a.ambient == b.ambient && a.intake == b.intake && a.live == b.live
+            && a.mode == b.mode && a.lap == b.lap && a.lapStart == b.lapStart && a.split == b.split && a.splitNew == b.splitNew
+            && a.done == b.done && a.last == b.last && a.best == b.best && a.track == b.track && a.alert == b.alert
+            && a.trip.map { Int($0) } == b.trip.map { Int($0) } && a.tyres?.map { Int($0) } == b.tyres?.map { Int($0) }
     }
 
     /// At most one update a second.

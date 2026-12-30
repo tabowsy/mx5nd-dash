@@ -4,6 +4,14 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 2.0
+- Two modes instead of four looks: Track (lap time first) and Street (car health first), switched at the top left of the dashboard or in Customize. Race, Classic, Minimal and Modern are gone.
+- Track: delta to the best lap as the main number (green ahead, amber behind), predicted lap time, split badge for 4 s, lap time held for 5 s after the line (purple for a new best), WAITING before the start, LAST and BEST, throttle and brake bars, shift lights over the last 2200 rpm before the shift point, then all flash.
+- Street: RPM, gear and speed big, coolant with a range bar and a warm-up hint below 60 °C (shift lights above 4500 dim blue), intake and outside air, clock, TRIP KM and DRIVE (hold to reset).
+- Both: tyres in four boxes around a top view of the car; tyre pressure warnings (Street below 26/22 psi, Track 1/2 psi from the hot target, 32 psi by default, set in Customize); warnings replace the top bar; speed from the Dragy (GPS) or else the car (CAR).
+- Live Activity follows the mode. Track: lap clock drawn by iOS, last split, last and best lap, lap time for 30 s after the line. Street: gear and temperatures, tyre pressures and trip on the Lock Screen. Red banner for hot coolant or intake, amber for a low tyre.
+- App: counts the trip itself, also in the background. Lap timing still needs the app in front (the page times laps from the Dragy).
+
 ## 1.8
 - Live Activity: the app icon's car drawing as a very faint background on the Lock Screen and CarPlay cards.
 

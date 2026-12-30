@@ -15,12 +15,23 @@ enum Sheet {
         S(gear: g, rpm: r, speed: v, coolant: c, oil: nil, intake: live ? 31 : nil, ambient: live ? 22 : nil, best: 61230,
           track: "Dapeng Bay", live: live, at: Date().addingTimeInterval(-1), rate: 1.0)
     }
+    static func tr(_ f: (inout S) -> Void) -> S {
+        var s = st(3, 5400, 98, 88); s.mode = "track"; s.track = "Penbay"; s.lap = 7; s.last = 62480
+        s.lapStart = Date().addingTimeInterval(-34.2); s.split = -210; s.splitNo = 2; f(&s); return s
+    }
+    static func sr(_ f: (inout S) -> Void) -> S {
+        var s = st(3, 2400, 62, 88); s.mode = "street"; s.tyres = [30.2, 30.4, 29.8, 30.0]; s.trip = 42.7; f(&s); return s
+    }
     static let states: [(String, S)] = [
-        ("Normal", st(3, 5400, 98, 88)),
-        ("Near shift", st(3, 6850, 121, 92)),
-        ("Redline", st(4, 7350, 150, 95)),
-        ("Hot coolant", st(2, 3200, 45, 108)),
-        ("Cold", st(1, 1800, 12, 52)),
+        ("Track: running, split ahead", tr { _ in }),
+        ("Track: split behind", tr { $0.split = 340 }),
+        ("Track: lap done, new best", tr { $0.done = 61020; $0.doneGain = -210; $0.lap = 8 }),
+        ("Track: waiting", tr { $0.lapStart = nil; $0.lap = nil; $0.split = nil }),
+        ("Track: hot", tr { $0.coolant = 111; $0.alert = "COOLANT 111"; $0.alertRed = true }),
+        ("Street", sr { _ in }),
+        ("Street: warm-up", sr { $0.coolant = 48 }),
+        ("Street: tyre low", sr { $0.tyres = [30.2, 30.4, 24.2, 30.0]; $0.alert = "TYRE LOW RL 24.2"; $0.alertRed = false }),
+        ("Street: hot", sr { $0.coolant = 111; $0.alert = "COOLANT 111"; $0.alertRed = true }),
         ("No data", st(nil, nil, nil, nil, live: false)),
     ]
     static func snap(_ c: Int?, _ best: Int?) -> DashStore.Snap {
@@ -41,9 +52,10 @@ enum Sheet {
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                label("C. CARPLAY / WATCH (170×80)")
+                label("C. CARPLAY 240×78 and 170×78")
                 ForEach(0..<states.count, id: \.self) { i in
-                    label(states[i].0); box(DashCard(s: states[i].1, forced: .small), 170, 80, 12)
+                    label(states[i].0)
+                    HStack(spacing: 10) { box(DashCard(s: states[i].1, forced: .small), 240, 78, 12); box(DashCard(s: states[i].1, forced: .small), 170, 78, 12) }
                 }
             }
         }

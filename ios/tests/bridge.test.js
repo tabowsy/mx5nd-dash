@@ -38,7 +38,7 @@ const web = path.join(__dirname, '../build/web');
   assert(calls.filter(c => c.op === 'write' && c.id === 'C').length >= 3);
   assert(calls.some(c => c.op === 'awake'));
   // The app gets the profile's signal positions for the Live Activity.
-  const lv = calls.find(c => c.op === 'live');
+  const lv = calls.find(c => c.op === 'live' && c.map);
   assert.deepEqual(lv.map.rpm, {id: 1, o: 0}); assert.equal(lv.best, null);
   await p.evaluate(() => localStorage.setItem('mx5trk', JSON.stringify({cur: 'x', list: [{id: 'x', name: 'Home', runs: [{ms: 65000}, {ms: 61230}]}]})));
   await wait(() => window.calls.some(c => c.op === 'live' && c.best === 61230 && c.track === 'Home'));

@@ -10,14 +10,14 @@ A Dragy GPS meter can be connected at the same time. **Demo** plays a short reco
 
 **Timing** uses the Dragy position. Tracks are built in, and you can import a RaceChrono track (`.rcz`) or mark points while driving. Run times stay on the phone.
 
-## Looks
+## Track and Street
 
-Race, Classic, Modern and Minimal, here playing the demo drive:
+Two modes, switched at the top left. **Track** puts the lap time first: delta to the best lap (green ahead, amber behind, purple for a new best), last and best lap, shift lights over the last 2200 rpm. **Street** shows the car's health: coolant with a warm-up hint, intake and outside air, low-tyre warnings, the trip and the driving time. Both show RPM first and the tyres around a top view of the car. Here playing the demo drive (the lap times are made up):
 
-![The four dashboard looks](docs/looks.jpg)
+![Track and Street](docs/looks.jpg)
 
 ## iPhone app and Live Activity
 
-The iPhone app (in `ios/`) shows the gear and three temperatures as a Live Activity on the Lock Screen and in CarPlay. The values below are made up.
+The iPhone app (in `ios/`) shows a Live Activity on the Lock Screen, in the Dynamic Island and in CarPlay. It follows the mode: lap clock and splits on Track, temperatures, tyres and trip on Street. The values below are made up.
 
 ![Live Activity on the Lock Screen and in CarPlay](docs/live-activity.jpg)

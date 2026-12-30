@@ -21,7 +21,7 @@ xcrun simctl launch "$DEV" com.tabowsy.mx5nd-dash.preview >/dev/null
 PV="$(xcrun simctl get_app_container "$DEV" com.tabowsy.mx5nd-dash.preview data)/Documents/preview.png"
 for i in $(seq 1 30); do [ -s "$PV" ] && break; sleep 2; done
 cp "$PV" $O/widgets.png || echo "widget screenshot missing"
-for l in race modern classic minimal; do go $l 8; xcrun simctl io "$DEV" screenshot $O/$l.png; done
+for l in track street; do go $l 8; xcrun simctl io "$DEV" screenshot $O/$l.png; done
 python3 - <<'P'
 import json
 r=json.load(open('build/sim/check2.json'))
