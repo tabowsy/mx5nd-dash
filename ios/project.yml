@@ -18,7 +18,7 @@ targets:
     dependencies:
       - target: DashLive
     settings:
-      base: {PRODUCT_BUNDLE_IDENTIFIER: com.tabowsy.mx5nd-dash}
+      base: {PRODUCT_BUNDLE_IDENTIFIER: com.tabowsy.mx5nd-dash, CODE_SIGN_ENTITLEMENTS: App/App.entitlements}
     info:
       path: build/Info.plist
       properties:
@@ -44,7 +44,7 @@ targets:
     deploymentTarget: "18.0"
     sources: [Widget, Shared]
     settings:
-      base: {PRODUCT_BUNDLE_IDENTIFIER: com.tabowsy.mx5nd-dash.live}
+      base: {PRODUCT_BUNDLE_IDENTIFIER: com.tabowsy.mx5nd-dash.live, CODE_SIGN_ENTITLEMENTS: Widget/Widget.entitlements}
     info:
       path: build/Live-Info.plist
       properties:

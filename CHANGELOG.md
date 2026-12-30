@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 12-30 d**. The iPh
 
 Newest first.
 
+## 12-30 j
+- App: a small **MX5ND Dash** widget for the CarPlay Widgets page (and the Home Screen) with water temp, oil or intake temp, best run and how long ago it was updated. iOS refreshes widgets only every few minutes, so it is not live; the Live Activity stays as it was.
+
 ## 12-30 i
 - App: when iOS closes the dashboard page in the background and it reloads, the CAN box and Dragy stay connected and the page picks them up again by itself, so you no longer have to tap Connect after coming back. The Live Activity keeps running meanwhile.
 

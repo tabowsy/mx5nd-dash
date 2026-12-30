@@ -4,7 +4,7 @@ import WidgetKit
 
 @main
 struct DashWidgets: WidgetBundle {
-    var body: some Widget { DashLive() }
+    var body: some Widget { DashLive(); DashSmall() }
 }
 
 private let green = Color(red: 0.25, green: 1, blue: 0.4)

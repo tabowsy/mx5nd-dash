@@ -1,5 +1,6 @@
 import ActivityKit
 import UIKit
+import WidgetKit
 
 /// Keeps a Live Activity up to date from the CAN box, also while the app is in the background
 /// (the page is paused then). The signal positions come from the page, which reads them from the
@@ -102,10 +103,21 @@ final class Live {
         if let t = seen.values.max(), Date().timeIntervalSince(t) > 600 { stop() } else if seen.isEmpty, sent?.live == false, Date().timeIntervalSince(lastSend) > 600 { stop() } else { push(force: false) }
     }
 
+    /// The CarPlay widget: values saved every time, a refresh asked for now and then (iOS limits these).
+    private var lastReload = Date.distantPast, lastShare = Date.distantPast
+    private func share(_ s: DashAttributes.ContentState) {
+        guard !s.live || Date().timeIntervalSince(lastShare) >= 1 else { return }
+        lastShare = Date()
+        DashStore.save(.init(coolant: s.coolant, oil: s.oil, intake: s.intake, gear: s.gear, best: s.best, track: s.track, at: Date(), live: s.live))
+        let gap: TimeInterval = UIApplication.shared.applicationState == .active ? 15 : 120
+        if !s.live || Date().timeIntervalSince(lastReload) > gap { lastReload = Date(); WidgetCenter.shared.reloadAllTimelines() }
+    }
+
     /// At most one update a second.
     private func push(force: Bool) {
-        guard on, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let s = state
+        if s.live || s != sent { share(s) }
+        guard on, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         if let a = activity, a.activityState == .ended || a.activityState == .dismissed { activity = nil; sent = nil; dismissed = a.activityState == .dismissed }
         if activity == nil {
             guard s.live, !dismissed, Date().timeIntervalSince(lastTry) > 5 else { return }
