@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 1.1
+- Page: Antigravity's new Classic look (analog gauges in the style of an old sports-car dash, analog stopwatch for timing) and its Race changes (shift lights start at 3000 rpm and light green, amber, red like the CarPlay card; rpm needle dims without data).
+
 ## 1.0
 - Version numbers are now plain numbers. Same app as 12-30 o.
 
