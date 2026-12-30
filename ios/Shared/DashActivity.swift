@@ -27,5 +27,5 @@ extension DashAttributes.ContentState {
         return String(format: "%d:%02d.%02d", c / 6000, c / 100 % 60, c % 100)
     }
     var rateText: String { "\(rate.map { String(format: "%.1f", $0) } ?? "–") Hz" }
-    static func temp(_ v: Int?) -> String { v.map { "\($0)°" } ?? "–" }
+    static func temp(_ v: Int?) -> String { v.map { "\($0)" } ?? "–" }
 }

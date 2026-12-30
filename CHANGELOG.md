@@ -6,6 +6,7 @@ Newest first.
 
 ## 1.7
 - Live Activity ends when the app is closed (swiped away), and after 2 minutes without CAN data (was 10 minutes).
+- Live Activity temperatures without the ° sign, and bigger numbers.
 
 ## 1.6
 - Race: the shift lights fill from 0 rpm again, so they move at every rpm (Antigravity's version started at 3000).
