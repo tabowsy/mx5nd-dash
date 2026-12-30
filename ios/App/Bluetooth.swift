@@ -41,6 +41,13 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
     func pageReady() {
         ready = true
         wanted = Set(known.keys)
+        // Devices still connected from before the page was reloaded (iOS may close the page while the app is
+        // in the background): press Connect again, which picks up the same connection without asking.
+        for (s, k) in known where found[k]?.state == .connected {
+            wanted.remove(s)
+            fresh.insert(s)
+            js("window.__auto?.('\(s)')")
+        }
         if !wanted.isEmpty { withRadio(quiet: true) { [weak self] ok in if ok { self?.reach(); self?.rescan() } } }
     }
     func reset() {
@@ -48,7 +55,8 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
         waitingFor = []
         chooser?.dismiss(animated: false); chooser = nil; choose = nil
         pending = [:]; writeQueue = [:]; outbox = []
-        for p in found.values where p.state != .disconnected { byUser.insert(id(p)); central?.cancelPeripheralConnection(p) }
+        // Connections are kept, so the Live Activity keeps going and the reloaded page takes them over.
+        writeQueue = [:]
     }
 
     // MARK: calls from the page
@@ -85,6 +93,7 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
             wait("read:" + key, 10, reply)
             p.readValue(for: c)
         case "notify":
+            if c.isNotifying == (b["on"] as? Bool ?? true) { return reply(true, nil) }
             wait("notify:" + key, 10, reply)
             p.setNotifyValue(b["on"] as? Bool ?? true, for: c)
         case "write":

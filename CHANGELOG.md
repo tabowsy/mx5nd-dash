@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 12-30 d**. The iPh
 
 Newest first.
 
+## 12-30 i
+- App: when iOS closes the dashboard page in the background and it reloads, the CAN box and Dragy stay connected and the page picks them up again by itself, so you no longer have to tap Connect after coming back. The Live Activity keeps running meanwhile.
+
 ## 12-30 h
 - App: the name on the Home Screen is now **MX5ND Dash**. Recordings are in Files > On My iPhone > MX5ND Dash > Recordings.
 
