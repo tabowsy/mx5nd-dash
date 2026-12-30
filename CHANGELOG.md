@@ -1,8 +1,11 @@
 # Versions
 
-The page shows its version in the menu, for example **Version 12-30 d**. The iPhone app adds its build number, for example **Version 12-30 d · app 57**. The build number is the GitHub Actions run number, so every new ipa has a higher one.
+The page shows its version in the menu, for example **Version 1.2**. The iPhone app adds its build number, for example **Version 1.2 · app 33**, and uses the same number as its iOS version. From 1.0 on, every change adds 0.1 (1.0, 1.1, 1.2 …). Older versions were named by date and letter (12-30 a to o). The build number is the GitHub Actions run number, so every new ipa has a higher one.
 
 Newest first.
+
+## 1.0
+- Version numbers are now plain numbers. Same app as 12-30 o.
 
 ## 12-30 o
 - App: Lock Screen card and Dynamic Island: COOLANT, OUT, INTAKE and BEST cells now share the width (BEST used to squeeze the others into thin strips).
