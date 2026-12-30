@@ -1,0 +1,11 @@
+# Versions
+
+The page shows its version in the menu, for example **Version 12-30 d**. The iPhone app adds its build number, for example **Version 12-30 d · app 57**. The build number is the GitHub Actions run number, so every new ipa has a higher one.
+
+Newest first.
+
+## 12-30 d
+- Page: recording starts only when you tap Start recording. Recordings include the Dragy latitude and longitude. They stay on the phone.
+- Page: Start recording sits in the menu, so the buttons line up.
+- App: each finished recording is also saved in Files > On My iPhone > mx5nd dash > Recordings.
+- App: named "mx5nd dash", new icon, and shows its build number next to the version.

@@ -29,6 +29,9 @@ final class DashController: UIViewController, WKNavigationDelegate, WKScriptMess
     override func viewDidLoad() {
         super.viewDidLoad()
         let cfg = WKWebViewConfiguration()
+        let info = Bundle.main.infoDictionary ?? [:]
+        let app = "window.__app = {version: \"\(info["CFBundleShortVersionString"] ?? "")\", build: \"\(info["CFBundleVersion"] ?? "")\"};"
+        cfg.userContentController.addUserScript(WKUserScript(source: app, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         cfg.userContentController.addUserScript(WKUserScript(source: text("bridge.js"), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         cfg.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "native")
         web = WKWebView(frame: .zero, configuration: cfg)
