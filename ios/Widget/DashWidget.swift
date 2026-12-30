@@ -1,5 +1,6 @@
 import ActivityKit
 import SwiftUI
+import UIKit
 import WidgetKit
 
 
@@ -386,8 +387,10 @@ struct DashCard: View {
     }
 
     /// The app icon's car drawing, very faint, behind the numbers.
-    private var art: some View {
-        Image("CarArt").resizable().scaledToFill().opacity(0.18)
+    @ViewBuilder private var art: some View {
+        if let u = Bundle.main.url(forResource: "car-art", withExtension: "jpg"), let i = UIImage(contentsOfFile: u.path) {
+            Image(uiImage: i).resizable().scaledToFill().opacity(0.18)
+        }
     }
 
     private func smallStat(_ k: String, _ v: Int?, hot: Bool = false, cold: Bool = false) -> some View {
