@@ -9,7 +9,7 @@ private enum Race {
     // Shift / redline defaults (ContentState does not carry custom thresholds yet).
     static let shiftRPM = 6700
     static let redRPM = 7200
-    static let startRPM = 3000
+    static let startRPM = 0
     static let ledCount = 15
 
     static let cell = Color(red: 0.047, green: 0.055, blue: 0.071)       // #0c0e12
@@ -74,10 +74,6 @@ private enum Race {
     static func compactTrailingText(_ s: DashAttributes.ContentState) -> (String, Color) {
         if let c = s.coolant, isHot(c) || isCold(c) {
             return (DashAttributes.ContentState.temp(c), compactTempColor(c))
-        }
-        if let r = s.rpm {
-            let color: Color = !s.live ? offline : (isRed(s) || isNear(s) ? hot : .white)
-            return (String(format: "%.1fk", Double(r) / 1000.0), color)
         }
         return (DashAttributes.ContentState.temp(s.coolant), compactTempColor(s.coolant))
     }

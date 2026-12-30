@@ -4,6 +4,11 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 1.6
+- Race: the shift lights fill from 0 rpm again, so they move at every rpm (Antigravity's version started at 3000).
+- Speed on the dashboards comes from the Dragy GPS when Dragy is connected; the car's speed only when it is not.
+- Live Activity: sends an update only when the gear or a temperature changes (gear at once), otherwise every 10 s, so iOS does not slow it down. Dynamic Island compact shows coolant instead of rpm.
+
 ## 1.5
 - CarPlay Live Activity shows only the gear and COOLANT / OUT / INTAKE, with no background of its own (no shift lights, rpm, BEST, LIVE or timer line). Lock Screen card unchanged.
 

@@ -109,10 +109,13 @@ final class Live {
         if !s.live || Date().timeIntervalSince(lastReload) > gap { lastReload = Date(); WidgetCenter.shared.reloadAllTimelines() }
     }
 
+    static func same(_ a: DashAttributes.ContentState, _ b: DashAttributes.ContentState) -> Bool {
+        a.gear == b.gear && a.coolant == b.coolant && a.ambient == b.ambient && a.intake == b.intake && a.live == b.live
+    }
+
     /// At most one update a second.
     private func push(force: Bool) {
         let s = state
-        if s.live || s != sent { share(s) }
         guard on, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         if let a = activity, a.activityState == .ended || a.activityState == .dismissed { activity = nil; sent = nil; dismissed = a.activityState == .dismissed }
         if activity == nil {
@@ -126,8 +129,12 @@ final class Live {
         }
         // While data comes in, send once a second even if nothing changed, so the card's clock shows real delivery.
         // A gear change goes out at once (at most 4 a second, so a slipping clutch does not flood iOS).
-        let shift = s.gear != sent?.gear && Date().timeIntervalSince(lastSend) >= 0.25
-        guard s.live || s != sent, force || shift || Date().timeIntervalSince(lastSend) >= 1 else { return }
+        // Only what the cards show counts as a change (gear and three temperatures). iOS slows down an app that
+        // sends many updates, so an unchanged card goes out only every 10 s; a gear change goes out at once.
+        let gap = Date().timeIntervalSince(lastSend)
+        let shift = s.gear != sent?.gear && gap >= 0.25
+        let changed = sent.map { !Live.same($0, s) } ?? true
+        guard force || shift || (changed && gap >= 1) || gap >= 10 else { return }
         sent = s; lastSend = Date()
         let a = activity, t = stamped(s)
         Task { await a?.update(.init(state: t, staleDate: Date().addingTimeInterval(30))) }
