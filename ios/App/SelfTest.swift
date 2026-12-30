@@ -44,7 +44,9 @@ enum SelfTest {
             for x in f { d.append(contentsOf: withUnsafeBytes(of: x.bitPattern.bigEndian) { Array($0) }) }
             return d
         }
-        live.feed(pack(7, [5230, 3, 27.5])); live.feed(pack(8, [88, 31]))
+        // Packets keep coming, as they do in the car.
+        var n: Float = 0
+        Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in n += 1; live.feed(pack(7, [5230 + n, 3, 27.5])); live.feed(pack(8, [88, 31])) }.fire()
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
             let a = Activity<DashAttributes>.activities.first
             let out = "{\"config\": \"\(cfg)\", \"count\": \(Activity<DashAttributes>.activities.count), \"state\": \"\(a.map { String(describing: $0.content.state) } ?? "none")\"}"
