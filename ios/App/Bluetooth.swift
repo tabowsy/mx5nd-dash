@@ -52,7 +52,6 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
     }
     func reset() {
         ready = false
-        waitingFor = []
         chooser?.dismiss(animated: false); chooser = nil; choose = nil
         pending = [:]; writeQueue = [:]; outbox = []
         // Connections are kept, so the Live Activity keeps going and the reloaded page takes them over.
@@ -263,7 +262,8 @@ final class Bluetooth: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate 
     func centralManager(_ c: CBCentralManager, didConnect p: CBPeripheral) {
         let k = id(p)
         finish("connect:" + k)
-        guard waitingFor.remove(k) != nil else { return }
+        // While the page reloads, pageReady() picks up devices that connected meanwhile.
+        guard waitingFor.remove(k) != nil, ready else { return }
         // Connected by itself: press the page's Connect button, which then finds the device without asking.
         for (s, d) in known where d == k && wanted.contains(s) {
             wanted.remove(s)
