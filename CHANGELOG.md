@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 12-30 d**. The iPh
 
 Newest first.
 
+## 12-30 h
+- App: the name on the Home Screen is now **MX5ND Dash**. Recordings are in Files > On My iPhone > MX5ND Dash > Recordings.
+
 ## 12-30 g
 - App: the Live Activity card shows how fresh it is: a clock that counts the seconds since the last update (drawn by the phone itself, so if it climbs past 0:01 the card is not getting updates every second), the updates per second the app sent, and the CAN packets per second it received. The app now sends an update every second while data comes in, even when the values did not change.
 
