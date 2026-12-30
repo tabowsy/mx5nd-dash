@@ -31,4 +31,4 @@ assert r['copied']=='yes' and r['fonts']>0, r
 P
 # Small copies in the build log, for a quick look without downloading the artifact.
 for f in $O/*.png; do sips -Z 900 -s format jpeg -s formatOptions 45 "$f" --out /tmp/s.jpg >/dev/null; echo "SHOT $(basename "$f" .png) $(base64 -i /tmp/s.jpg | tr -d '\n')"; done
-[ -s $O/widgets.png ] && sips -Z 2400 -s format jpeg -s formatOptions 70 $O/widgets.png --out /tmp/w.jpg >/dev/null && echo "WIDE $(base64 -i /tmp/w.jpg | tr -d '\n')"
+[ -s $O/widgets.png ] && sips -Z 2400 -s format jpeg -s formatOptions 70 $O/widgets.png --out /tmp/w.jpg >/dev/null && echo "WIDE $(base64 -i /tmp/w.jpg | tr -d '\n')"  || true
