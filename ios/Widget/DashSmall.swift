@@ -27,7 +27,7 @@ struct SnapView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let s = snap {
-                line("WATER", s.coolant.map { "\($0)°" } ?? "–", s.coolant.map { $0 >= 105 ? .red : $0 < 60 ? .cyan : .white } ?? .white)
+                line("COOLANT", s.coolant.map { "\($0)°" } ?? "–", s.coolant.map { $0 >= 105 ? .red : $0 < 60 ? .cyan : .white } ?? .white)
                 line("OUT", s.ambient.map { "\($0)°" } ?? "–", .white)
                 line("INTAKE", s.intake.map { "\($0)°" } ?? "–", .white)
                 line("BEST", best(s.best), .white)

@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 12-30 d**. The iPh
 
 Newest first.
 
+## 12-30 l
+- App: the Live Activity and CarPlay widget say COOLANT instead of WATER.
+
 ## 12-30 k
 - App: Live Activity and CarPlay widget show water, outside (OUT) and intake (INTAKE) temperatures instead of oil/IAT. The rate line now only shows the screen updates: seconds since the last update and the update rate in Hz; the CAN rate is gone.
 

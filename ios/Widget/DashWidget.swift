@@ -80,7 +80,7 @@ struct DashCard: View {
         HStack(spacing: 10) {
             Text(s.gearText).font(.system(size: 40, weight: .heavy, design: .rounded)).foregroundStyle(s.live ? green : .gray)
             VStack(alignment: .leading, spacing: 1) {
-                row("WATER", DashAttributes.ContentState.temp(s.coolant), heat(s.coolant))
+                row("COOLANT", DashAttributes.ContentState.temp(s.coolant), heat(s.coolant))
                 row("OUT", DashAttributes.ContentState.temp(s.ambient), .white)
                 row("INTAKE", DashAttributes.ContentState.temp(s.intake), .white)
                 row("BEST", s.bestText, .white)
@@ -111,7 +111,7 @@ struct DashCard: View {
                     Text(s.rpm.map { "\($0) rpm" } ?? "–").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 HStack {
-                    stat("WATER", DashAttributes.ContentState.temp(s.coolant), heat(s.coolant))
+                    stat("COOLANT", DashAttributes.ContentState.temp(s.coolant), heat(s.coolant))
                     Spacer()
                     stat("OUT", DashAttributes.ContentState.temp(s.ambient), .white)
                     Spacer()
