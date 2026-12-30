@@ -4,6 +4,9 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 1.7
+- Live Activity ends when the app is closed (swiped away), and after 2 minutes without CAN data (was 10 minutes).
+
 ## 1.6
 - Race: the shift lights fill from 0 rpm again, so they move at every rpm (Antigravity's version started at 3000).
 - Speed on the dashboards comes from the Dragy GPS when Dragy is connected; the car's speed only when it is not.

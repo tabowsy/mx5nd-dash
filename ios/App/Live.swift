@@ -29,6 +29,20 @@ final class Live {
         // An activity left over from an earlier launch is ended; a new one starts with the next data.
         for a in Activity<DashAttributes>.activities { Task { await a.end(nil, dismissalPolicy: .immediate) } }
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.tick() }
+        // The app is closed (swiped away): take the card off the Lock Screen and CarPlay before iOS ends us.
+        NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: nil) { _ in
+            Live.endAll()
+        }
+    }
+
+    /// Ends every card and waits (at most 2 s) so it is done before the app exits.
+    static func endAll() {
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            for a in Activity<DashAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 2)
     }
 
     /// From the page: {map: {key: {id, o, i16}}, best: ms or null, track: name or null}
@@ -66,7 +80,8 @@ final class Live {
     }
 
     /// The CAN box went away (or the page disconnected it).
-    func gone() { v = [:]; seen = [:]; push(force: true); dismissed = false }
+    func gone() { if let t = seen.values.max() { lastData = t }; v = [:]; seen = [:]; push(force: true); dismissed = false }
+    private var lastData = Date()
 
     func stop() {
         guard let a = activity else { return }
@@ -95,8 +110,10 @@ final class Live {
 
     private func tick() {
         guard activity != nil else { return }
-        // No data for 10 minutes: the drive is over.
-        if let t = seen.values.max(), Date().timeIntervalSince(t) > 600 { stop() } else if seen.isEmpty, sent?.live == false, Date().timeIntervalSince(lastSend) > 600 { stop() } else { push(force: false) }
+        // No CAN data for 2 minutes (box disconnected or car off): the card goes away.
+        // iOS only lets a card start while the app is open, so a short drop out (a tunnel) does not end it.
+        let last = seen.values.max() ?? lastData
+        if Date().timeIntervalSince(last) > 120 { stop() } else { push(force: false) }
     }
 
     /// The CarPlay widget: values saved every time, a refresh asked for now and then (iOS limits these).
