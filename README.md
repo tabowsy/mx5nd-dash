@@ -2,6 +2,8 @@
 
 <img src="docs/icon.png" width="96" alt="App icon">
 
+<img src="docs/promo.gif" width="360" alt="The app playing the demo drive in Track, Street and landscape">
+
 iPhone dashboard for a CAN box that speaks the RaceChrono DIY BLE protocol. Open it in the Bluefy browser.
 
 The app contains no CAN decoding. To read the car you need your own RaceChrono vehicle profile (`.rcz`): tap **Import profile** and choose the file. It is read on the phone and stored only in that browser. Recordings start only when you tap **Start recording** and stay on the phone. They include the Dragy position, so do not commit profiles, recordings or signal tables here.
@@ -12,7 +14,7 @@ A Dragy GPS meter can be connected at the same time. **Demo** plays a short reco
 
 ## Track and Street
 
-Two modes, switched at the top left. **Track** puts the lap time first: delta to the best lap (green ahead, amber behind, purple for a new best), last and best lap, shift lights over the last 2200 rpm. **Street** shows the car's health: coolant with a warm-up hint, intake and outside air, low-tyre warnings, the trip and the driving time. Both show RPM first and the tyres around a top view of the car. Here playing the demo drive (the lap times are made up):
+Two modes, switched in the menu. **Track** puts the lap time first: delta to the best lap (green ahead, amber behind, purple for a new best), last and best lap, shift lights over the last 2200 rpm, and a G circle from the Dragy speed. **Street** shows the car's health: coolant with a warm-up hint, intake and outside air, low-tyre warnings, the trip and the driving time. Both show RPM first and the tyres around a top view of the car. Here playing the demo drive (the lap times are made up):
 
 ![Track and Street](docs/looks.jpg)
 
