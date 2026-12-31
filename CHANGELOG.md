@@ -4,6 +4,13 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 2.1
+- No top row on the dashboard: Track/Street is picked in the menu, the track and lap sit in the delta tile, the clock in the Street trip row, warnings cover the shift lights.
+- Tiles after the Timedash widget look: rounded, no frames, colour only when it means something (blue warm-up, orange warm, behind or low tyre, red hot, green ahead, purple new best), Hanken Grotesk.
+- The car between the tyres is a line drawing of the ND from above.
+- Track: G circle between the tyres (from the Dragy's velocity, so the phone's mount does not matter; braking moves the dot up).
+- Live Activity in the same tile look; a hot or low value turns its tile red or orange instead of a banner.
+
 ## 2.0
 - Two modes instead of four looks: Track (lap time first) and Street (car health first), switched at the top left of the dashboard or in Customize. Race, Classic, Minimal and Modern are gone.
 - Track: delta to the best lap as the main number (green ahead, amber behind), predicted lap time, split badge for 4 s, lap time held for 5 s after the line (purple for a new best), WAITING before the start, LAST and BEST, throttle and brake bars, shift lights over the last 2200 rpm before the shift point, then all flash.

@@ -3,42 +3,72 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
-// 2.0 Live Activity. It follows the app's mode:
+// 2.1 Live Activity, drawn like the app's dashboard: rounded frameless tiles, colour only when it means
+// something (blue warm-up, orange warm / behind / low tyre, red hot, green ahead, purple new best), black text on colour.
+// It follows the app's mode:
 // Track: gear, the lap clock (drawn by the system, so it runs without updates), the last split against the best,
-//        last/best lap and coolant; for 30 s after the line the lap time (purple for a new best).
+//        last/best lap and coolant; for 30 s after the line the lap time.
 // Street: gear and coolant/outside/intake; the Lock Screen adds the four tyre pressures and the trip.
-// A red banner for hot coolant or intake, amber (Street) for a low tyre. No rpm or speed: iOS slows the updates.
+// No rpm or speed: iOS slows the updates down.
 
 private enum Race {
-    static let green = Color(red: 0.0, green: 0.910, blue: 0.353)        // #00e85a
-    static let amber = Color(red: 1.0, green: 0.769, blue: 0.0)          // #ffc400
-    static let hot = Color(red: 1.0, green: 0.176, blue: 0.125)          // #ff2d20
-    static let cold = Color(red: 0.239, green: 0.545, blue: 1.0)         // #3d8bff
-    static let purple = Color(red: 0.482, green: 0.176, blue: 1.0)       // #7b2dff
-    static let sub = Color.white.opacity(0.6)
+    static let green = Color(red: 0.239, green: 0.863, blue: 0.518)      // #3ddc84
+    static let amber = Color(red: 1.0, green: 0.604, blue: 0.102)        // #ff9a1a
+    static let hot = Color(red: 1.0, green: 0.239, blue: 0.122)          // #ff3d1f
+    static let cold = Color(red: 0.384, green: 0.722, blue: 0.965)       // #62b8f6
+    static let purple = Color(red: 0.557, green: 0.361, blue: 1.0)       // #8e5cff
+    static let tile = Color.white.opacity(0.11)
     static let offline = Color(red: 0.424, green: 0.447, blue: 0.486)
-    static let chip = Color.white.opacity(0.12)
 
-    static func font(_ size: CGFloat, _ weight: Font.Weight = .heavy) -> Font {
-        .system(size: size, weight: weight).width(.condensed).monospacedDigit()
+    static func font(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
+        .system(size: size, weight: weight).monospacedDigit()
     }
     static func hotC(_ c: Int?) -> Bool { (c ?? 0) >= 110 }
     static func warmC(_ c: Int?) -> Bool { (c ?? 0) >= 105 }
     static func coldC(_ c: Int?) -> Bool { c.map { $0 < 60 } ?? false }
-    static func tempColor(_ c: Int?) -> Color { hotC(c) ? hot : warmC(c) ? amber : coldC(c) ? cold : .white }
+    /// Tile colour for a coolant value: nil = plain tile.
+    static func coolantFill(_ c: Int?) -> Color? { hotC(c) ? hot : warmC(c) ? amber : coldC(c) ? cold : nil }
+    static func intakeFill(_ c: Int?) -> Color? { (c ?? 0) >= 60 ? hot : (c ?? 0) >= 50 ? amber : nil }
     static func gearColor(_ s: DashAttributes.ContentState) -> Color {
         guard s.live else { return offline }
         if let r = s.rpm, r >= 6700 { return hot }
         return green
     }
-    static func psiColor(_ p: Double?) -> Color {
-        guard let p, p > 0 else { return .white }
-        return p < 22 ? hot : p < 26 ? amber : .white
-    }
-    static func deltaColor(_ d: Int?) -> Color { (d ?? 0) < 0 ? green : amber }
+    static func deltaFill(_ d: Int) -> Color { d < 0 ? green : amber }
 }
 
 typealias CS = DashAttributes.ContentState
+
+/// One rounded tile. On a colour fill the text turns black.
+private struct Tile<Content: View>: View {
+    var fill: Color? = nil
+    var radius: CGFloat = 14
+    var pad: CGFloat = 8
+    @ViewBuilder let content: () -> Content
+    var body: some View {
+        content()
+            .foregroundStyle(fill == nil ? Color.white : Color.black)
+            .padding(.horizontal, pad)
+            .padding(.vertical, pad * 0.6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(fill ?? Race.tile, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+}
+
+/// Label above a value, as in the app: small sentence-case label, big bold number.
+private struct Stat: View {
+    let label: String
+    let value: String
+    var size: CGFloat
+    var labelSize: CGFloat = 11
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(label).font(Race.font(labelSize, .semibold)).opacity(0.65).lineLimit(1).minimumScaleFactor(0.6)
+            Text(value).font(Race.font(size)).lineLimit(1).minimumScaleFactor(0.5)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
 
 /// The lap clock. The system counts it by itself, so it runs smoothly although the card updates rarely.
 private struct LapClock: View {
@@ -47,27 +77,8 @@ private struct LapClock: View {
     var body: some View {
         Text(timerInterval: start...start.addingTimeInterval(4 * 3600), countsDown: false, showsHours: false)
             .font(Race.font(size))
-            .foregroundStyle(.white)
             .lineLimit(1)
-            .minimumScaleFactor(0.6)
-    }
-}
-
-/// Small rounded tag, e.g. "S2 −0.21" or "NEW BEST".
-private struct Chip: View {
-    let text: String
-    let fg: Color
-    let bg: Color
-    var size: CGFloat = 13
-    var body: some View {
-        Text(text)
-            .font(Race.font(size))
-            .foregroundStyle(fg)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(bg, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .minimumScaleFactor(0.5)
     }
 }
 
@@ -84,46 +95,73 @@ private enum Timing {
     }
 }
 
-private func doneChip(_ gain: Int?, size: CGFloat) -> Chip {
-    guard let g = gain else { return Chip(text: "FIRST", fg: .white, bg: Race.chip, size: size) }
-    return g < 0 ? Chip(text: "NEW BEST", fg: .white, bg: Race.purple, size: size) : Chip(text: CS.deltaText(g), fg: .black, bg: Race.amber, size: size)
-}
-
-private func splitChip(_ s: CS, size: CGFloat) -> Chip? {
-    guard let d = s.split else { return nil }
-    return Chip(text: "S\(s.splitNo ?? 1) \(CS.deltaText(d))", fg: .black, bg: Race.deltaColor(d), size: size)
-}
-
-private func gearView(_ s: CS, size: CGFloat, label: Bool) -> some View {
-    VStack(spacing: 0) {
-        if label { Text("GEAR").font(Race.font(10, .bold)).tracking(0.8).foregroundStyle(Race.sub) }
-        Text(s.gearText)
-            .font(Race.font(size))
-            .foregroundStyle(Race.gearColor(s))
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
+private func gearTile(_ s: CS, size: CGFloat, label: Bool = true, radius: CGFloat = 14) -> some View {
+    Tile(radius: radius, pad: 4) {
+        VStack(spacing: 0) {
+            if label { Text("Gear").font(Race.font(10, .semibold)).opacity(0.65) }
+            Text(s.gearText).font(Race.font(size, .heavy)).foregroundStyle(Race.gearColor(s)).lineLimit(1).minimumScaleFactor(0.5)
+        }
     }
 }
 
-private func stat(_ k: String, _ v: String, color: Color = .white, size: CGFloat, labelSize: CGFloat = 10) -> some View {
-    VStack(spacing: 1) {
-        Text(k).font(Race.font(labelSize, .bold)).tracking(0.6).foregroundStyle(color == .white ? Race.sub : color)
-            .lineLimit(1).minimumScaleFactor(0.6)
-        Text(v).font(Race.font(size)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
+/// Split against the best (green ahead, orange behind), or the result of the lap just done (purple for a new best).
+@ViewBuilder private func resultTile(_ s: CS, size: CGFloat, radius: CGFloat = 14) -> some View {
+    switch Timing(s) {
+    case .done(_, let gain, _):
+        if let g = gain {
+            Tile(fill: g < 0 ? Race.purple : Race.amber, radius: radius) {
+                Stat(label: g < 0 ? "New best" : "Vs best", value: CS.deltaText(g), size: size)
+            }
+        } else {
+            Tile(radius: radius) { Stat(label: "First lap", value: "–", size: size) }
+        }
+    default:
+        if let d = s.split {
+            Tile(fill: Race.deltaFill(d), radius: radius) { Stat(label: "Split \(s.splitNo ?? 1)", value: CS.deltaText(d), size: size) }
+        } else {
+            Tile(radius: radius) { Stat(label: "Best", value: s.bestText, size: size * 0.8) }
+        }
     }
-    .frame(maxWidth: .infinity)
 }
 
-private func banner(_ s: CS, size: CGFloat) -> some View {
-    Text(s.alert ?? "")
-        .font(Race.font(size))
-        .tracking(0.6)
-        .foregroundStyle(s.alertRed == true ? .white : .black)
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 3)
-        .background(s.alertRed == true ? Race.hot : Race.amber, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+private func head(_ s: CS) -> String {
+    let t = s.track ?? "Track"
+    return s.lap.map { "\(t) · \(s.stage == true ? "Run" : "Lap") \($0)" } ?? t
+}
+
+/// Lap clock, lap time just done, or Waiting, with the track and lap above it.
+private func lapTile(_ s: CS, size: CGFloat, radius: CGFloat = 14) -> some View {
+    Tile(radius: radius) {
+        VStack(alignment: .leading, spacing: 1) {
+            switch Timing(s) {
+            case .done(let ms, _, let lap):
+                Text("\(s.track ?? "Track") · \(s.stage == true ? "Run" : "Lap") \(lap.map(String.init) ?? "") done")
+                    .font(Race.font(11, .semibold)).opacity(0.65).lineLimit(1)
+                Text(CS.lapText(ms)).font(Race.font(size)).lineLimit(1).minimumScaleFactor(0.5)
+            case .running(let st):
+                Text(head(s)).font(Race.font(11, .semibold)).opacity(0.65).lineLimit(1)
+                LapClock(start: st, size: size)
+            case .waiting:
+                Text(s.track ?? "No track").font(Race.font(11, .semibold)).opacity(0.65).lineLimit(1)
+                Text("Waiting").font(Race.font(size * 0.8)).lineLimit(1).minimumScaleFactor(0.5)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private func coolantTile(_ s: CS, size: CGFloat, radius: CGFloat = 14) -> some View {
+    Tile(fill: Race.coolantFill(s.coolant), radius: radius) {
+        Stat(label: Race.coldC(s.coolant) ? "Warm-up" : "Coolant", value: CS.temp(s.coolant), size: size)
+    }
+}
+
+private func tempTiles(_ s: CS, size: CGFloat, out: Bool = true, radius: CGFloat = 14) -> some View {
+    HStack(spacing: 6) {
+        coolantTile(s, size: size, radius: radius)
+        if out { Tile(radius: radius) { Stat(label: "Outside", value: CS.temp(s.ambient), size: size) } }
+        Tile(fill: Race.intakeFill(s.intake), radius: radius) { Stat(label: "Intake", value: CS.temp(s.intake), size: size) }
+    }
 }
 
 // MARK: - Live Activity
@@ -138,41 +176,42 @@ struct DashLive: Widget {
             let s = ctx.state
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    gearView(s, size: 40, label: false).frame(width: 52)
+                    Text(s.gearText).font(Race.font(40, .heavy)).foregroundStyle(Race.gearColor(s)).frame(width: 52)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    trailingBig(s).frame(height: 46)
+                    expandedTrailing(s)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 4) {
-                        if s.alert != nil { banner(s, size: 13) }
-                        if s.isTrack { DashCard.trackRow(s, size: 18) } else { DashCard.tempRow(s, size: 20) }
+                    Group {
+                        if s.isTrack {
+                            HStack(spacing: 6) { resultTile(s, size: 18, radius: 12); coolantTile(s, size: 18, radius: 12) }
+                        } else {
+                            tempTiles(s, size: 18, radius: 12)
+                        }
                     }
+                    .frame(height: 44)
                 }
             } compactLeading: {
-                Text(s.gearText).font(Race.font(18)).foregroundStyle(Race.gearColor(s))
+                Text(s.gearText).font(Race.font(18, .heavy)).foregroundStyle(Race.gearColor(s))
             } compactTrailing: {
                 compactTrailing(s)
             } minimal: {
-                Text(s.gearText).font(Race.font(16)).foregroundStyle(Race.gearColor(s))
+                Text(s.gearText).font(Race.font(16, .heavy)).foregroundStyle(Race.gearColor(s))
             }
             .keylineTint(s.alert != nil ? (s.alertRed == true ? Race.hot : Race.amber) : s.live ? Race.green : Race.offline)
         }
         .supplementalActivityFamilies([.small])
     }
 
-    @ViewBuilder private func trailingBig(_ s: CS) -> some View {
+    @ViewBuilder private func expandedTrailing(_ s: CS) -> some View {
         if s.isTrack {
             switch Timing(s) {
-            case .done(let ms, let gain, _):
-                VStack(alignment: .trailing, spacing: 2) { Text(CS.lapText(ms)).font(Race.font(28)); doneChip(gain, size: 11) }
-            case .running(let st):
-                VStack(alignment: .trailing, spacing: 2) { LapClock(start: st, size: 30); if let c = splitChip(s, size: 11) { c } }
-            case .waiting:
-                Text("WAITING").font(Race.font(24)).foregroundStyle(Race.sub)
+            case .done(let ms, _, _): Text(CS.lapText(ms)).font(Race.font(28))
+            case .running(let st): LapClock(start: st, size: 30).frame(maxWidth: 120)
+            case .waiting: Text("Waiting").font(Race.font(22)).opacity(0.6)
             }
         } else {
-            stat("COOLANT", CS.temp(s.coolant), color: Race.tempColor(s.coolant), size: 30)
+            Text(CS.temp(s.coolant)).font(Race.font(30)).foregroundStyle(Race.coolantFill(s.coolant) ?? .white)
         }
     }
 
@@ -181,19 +220,19 @@ struct DashLive: Widget {
             Text(CS.temp(s.coolant)).font(Race.font(15)).foregroundStyle(Race.hot)
         } else if s.isTrack {
             if s.splitNew == true, let d = s.split {
-                Text(CS.deltaText(d)).font(Race.font(15)).foregroundStyle(Race.deltaColor(d))
+                Text(CS.deltaText(d)).font(Race.font(15)).foregroundStyle(Race.deltaFill(d))
             } else if let d = s.done {
                 Text(CS.lapText(d)).font(Race.font(14)).foregroundStyle((s.doneGain ?? 0) < 0 && s.doneGain != nil ? Race.purple : .white)
                     .lineLimit(1).minimumScaleFactor(0.7)
             } else if let st = s.lapStart {
                 LapClock(start: st, size: 15).frame(maxWidth: 52)
             } else {
-                Text(CS.temp(s.coolant)).font(Race.font(15)).foregroundStyle(Race.tempColor(s.coolant))
+                Text(CS.temp(s.coolant)).font(Race.font(15)).foregroundStyle(Race.coolantFill(s.coolant) ?? .white)
             }
         } else if s.tyreLow {
             Text("TYRE").font(Race.font(14)).foregroundStyle(Race.amber)
         } else {
-            Text(CS.temp(s.coolant)).font(Race.font(15)).foregroundStyle(Race.tempColor(s.coolant))
+            Text(CS.temp(s.coolant)).font(Race.font(15)).foregroundStyle(Race.coolantFill(s.coolant) ?? .white)
         }
     }
 }
@@ -210,154 +249,92 @@ struct DashCard: View {
         if (forced ?? family) == .small { small } else { large }
     }
 
-    /// The app icon's car drawing, very faint, behind the numbers.
+    /// The app icon's car drawing, very faint, behind the tiles.
     @ViewBuilder private var art: some View {
         if let u = Bundle.main.url(forResource: "car-art", withExtension: "jpg"), let i = UIImage(contentsOfFile: u.path) {
-            Image(uiImage: i).resizable().scaledToFill().opacity(0.18)
+            Image(uiImage: i).resizable().scaledToFill().opacity(0.14)
         }
     }
 
-    // MARK: CarPlay (240×78, 240×100 or 170×78 pt), no background of its own
+    // MARK: CarPlay (240×78, 240×100 or 170×78 pt)
 
     private var small: some View {
         GeometryReader { g in
             let narrow = g.size.width < 200
-            HStack(spacing: 8) {
-                gearView(s, size: 52, label: false).frame(width: 38)
-                if s.isTrack { smallTrack(narrow) } else { smallStreet(narrow) }
+            HStack(spacing: 5) {
+                gearTile(s, size: 40, label: false, radius: 12).frame(width: narrow ? 40 : 46)
+                smallBody(narrow)
             }
-            .padding(.horizontal, 8)
+            .padding(5)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background { art }
     }
 
-    @ViewBuilder private func smallTrack(_ narrow: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            if Race.hotC(s.coolant) {
-                Chip(text: "COOLANT \(CS.temp(s.coolant))", fg: .white, bg: Race.hot, size: 12)
-            } else if !narrow {
-                Text(head).font(Race.font(10, .bold)).tracking(0.6).foregroundStyle(Race.sub).lineLimit(1)
+    @ViewBuilder private func smallBody(_ narrow: Bool) -> some View {
+        if s.isTrack {
+            lapTile(s, size: 26, radius: 12)
+            resultTile(s, size: 17, radius: 12).frame(width: narrow ? 62 : 74)
+        } else if let a = s.alert, a.hasPrefix("TYRE") {
+            coolantTile(s, size: 24, radius: 12)
+            Tile(fill: s.alertRed == true ? Race.hot : Race.amber, radius: 12) {
+                Stat(label: "Tyre low", value: a.replacingOccurrences(of: "TYRE LOW ", with: ""), size: 20)
             }
-            switch Timing(s) {
-            case .done(let ms, let gain, _):
-                Text(CS.lapText(ms)).font(Race.font(30)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-                doneChip(gain, size: 12)
-            case .running(let st):
-                LapClock(start: st, size: 32)
-                HStack(spacing: 6) {
-                    if let c = splitChip(s, size: 12) { c }
-                    if !narrow { Text("BEST \(s.bestText)").font(Race.font(11, .bold)).foregroundStyle(Race.sub).lineLimit(1).minimumScaleFactor(0.6) }
-                }
-            case .waiting:
-                Text("WAITING").font(Race.font(26)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-                Text("BEST \(s.bestText)").font(Race.font(11, .bold)).foregroundStyle(Race.sub).lineLimit(1)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder private func smallStreet(_ narrow: Bool) -> some View {
-        if let a = s.alert, a.hasPrefix("TYRE") {
-            // a low tyre takes the place of OUT and INTAKE
-            VStack(spacing: 1) {
-                Text("TYRE LOW").font(Race.font(10, .bold)).tracking(0.6).foregroundStyle(s.alertRed == true ? Race.hot : Race.amber)
-                Text(a.replacingOccurrences(of: "TYRE LOW ", with: "")).font(Race.font(22)).foregroundStyle(s.alertRed == true ? Race.hot : Race.amber)
-                    .lineLimit(1).minimumScaleFactor(0.6)
-            }
-            .frame(maxWidth: .infinity)
-            stat("COOLANT", CS.temp(s.coolant), color: Race.tempColor(s.coolant), size: 30, labelSize: 8)
         } else {
-            stat("COOLANT", CS.temp(s.coolant), color: Race.tempColor(s.coolant), size: 30, labelSize: 8)
-            if !narrow { stat("OUT", CS.temp(s.ambient), size: 30, labelSize: 8) }
-            stat("INTAKE", CS.temp(s.intake), color: (s.intake ?? 0) >= 60 ? Race.hot : .white, size: 30, labelSize: 8)
+            tempTiles(s, size: 24, out: !narrow, radius: 12)
         }
-    }
-
-    private var head: String {
-        let t = (s.track ?? "TRACK").uppercased()
-        return s.lap.map { "\(t) · \(s.lapWord) \($0)" } ?? t
     }
 
     // MARK: Lock Screen (about 360 × 84–160 pt)
 
     private var large: some View {
         VStack(spacing: 6) {
-            if s.alert != nil { banner(s, size: 14) }
-            HStack(spacing: 14) {
-                gearView(s, size: s.alert != nil ? 50 : 60, label: s.alert == nil).frame(width: 58)
-                if s.isTrack { largeTrack } else { Self.tempRow(s, size: 40) }
+            HStack(spacing: 6) {
+                gearTile(s, size: 50).frame(width: 64)
+                if s.isTrack {
+                    lapTile(s, size: 38)
+                    resultTile(s, size: 24).frame(width: 96)
+                } else {
+                    tempTiles(s, size: 30)
+                }
             }
-            if s.isTrack { Self.trackRow(s, size: 20) } else { streetRow }
+            .frame(height: 76)
+            HStack(spacing: 6) {
+                if s.isTrack {
+                    Tile { Stat(label: s.stage == true ? "Last run" : "Last lap", value: CS.lapText(s.last), size: 20) }
+                    Tile { Stat(label: "Best", value: s.bestText, size: 20) }
+                    coolantTile(s, size: 20)
+                } else {
+                    tyreTile
+                    Tile { Stat(label: "Trip km", value: s.trip.map { String(format: "%.1f", $0) } ?? "–", size: 22) }.frame(width: 96)
+                }
+            }
+            .frame(height: 50)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { art }
     }
 
-    private var largeTrack: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            switch Timing(s) {
-            case .done(let ms, let gain, let lap):
-                Text("\(s.lapWord) \(lap.map(String.init) ?? "") DONE").font(Race.font(11, .bold)).tracking(0.6).foregroundStyle(Race.sub)
-                HStack(spacing: 8) {
-                    Text(CS.lapText(ms)).font(Race.font(44)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-                    Spacer(minLength: 0)
-                    VStack(alignment: .trailing, spacing: 2) {
-                        doneChip(gain, size: 14)
-                        if let g = gain, g < 0 { Text("WAS \(CS.lapText(ms - g))").font(Race.font(11, .bold)).foregroundStyle(Race.sub) }
-                    }
-                }
-            case .running(let st):
-                Text(head).font(Race.font(11, .bold)).tracking(0.6).foregroundStyle(Race.sub).lineLimit(1)
-                HStack(spacing: 8) {
-                    LapClock(start: st, size: 46)
-                    Spacer(minLength: 0)
-                    if let c = splitChip(s, size: 16) { c }
-                }
-            case .waiting:
-                Text((s.track ?? "NO TRACK").uppercased()).font(Race.font(11, .bold)).tracking(0.6).foregroundStyle(Race.sub).lineLimit(1)
-                Text("WAITING").font(Race.font(40)).foregroundStyle(.white)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    static func trackRow(_ s: CS, size: CGFloat) -> some View {
-        HStack(spacing: 6) {
-            stat(s.stage == true ? "LAST RUN" : "LAST LAP", CS.lapText(s.last), size: size)
-            stat("BEST", s.bestText, size: size)
-            stat("COOLANT", CS.temp(s.coolant), color: Race.tempColor(s.coolant), size: size)
-        }
-    }
-
-    static func tempRow(_ s: CS, size: CGFloat) -> some View {
-        HStack(spacing: 6) {
-            stat(Race.coldC(s.coolant) ? "WARM-UP" : "COOLANT", CS.temp(s.coolant), color: Race.tempColor(s.coolant), size: size)
-            stat("OUT", CS.temp(s.ambient), size: size)
-            stat("INTAKE", CS.temp(s.intake), color: (s.intake ?? 0) >= 60 ? Race.hot : (s.intake ?? 0) >= 50 ? Race.amber : .white, size: size)
-        }
-    }
-
-    private func p(_ i: Int) -> some View {
+    private func psi(_ i: Int) -> Text {
         let v = s.tyres.flatMap { i < $0.count && $0[i] > 0 ? $0[i] : nil }
-        return Text(CS.psi(v)).font(Race.font(17)).foregroundStyle(Race.psiColor(v)).lineLimit(1).frame(width: 40)
+        return Text(CS.psi(v)).font(Race.font(15))
     }
 
-    /// Four tyre pressures around a small car, then the trip.
-    private var streetRow: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 6) {
-                VStack(spacing: 2) { p(0); p(2) }
-                RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Color.white.opacity(0.45), lineWidth: 1.5).frame(width: 14, height: 34)
-                VStack(spacing: 2) { p(1); p(3) }
-            }
-            Text("PSI").font(Race.font(10, .bold)).foregroundStyle(Race.sub)
-            Spacer(minLength: 0)
-            VStack(alignment: .trailing, spacing: 0) {
-                Text("TRIP KM").font(Race.font(10, .bold)).tracking(0.6).foregroundStyle(Race.sub)
-                Text(s.trip.map { String(format: "%.1f", $0) } ?? "–").font(Race.font(24)).foregroundStyle(.white)
+    /// Four tyre pressures around a small car; orange (red below 22 psi) when one is low.
+    private var tyreTile: some View {
+        let low = (s.tyres ?? []).filter { $0 > 0 }.min()
+        let fill: Color? = {
+            guard let l = low else { return nil }
+            return l < 22 ? Race.hot : l < 26 ? Race.amber : nil
+        }()
+        return Tile(fill: fill) {
+            HStack(spacing: 8) {
+                Text(fill == nil ? "Tyres psi" : "Tyre low").font(Race.font(11, .semibold)).opacity(0.65)
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 0) { psi(0); psi(2) }
+                RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(lineWidth: 1.5).opacity(0.5).frame(width: 13, height: 32)
+                VStack(alignment: .leading, spacing: 0) { psi(1); psi(3) }
             }
         }
     }
