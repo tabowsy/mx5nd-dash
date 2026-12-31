@@ -4,6 +4,10 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 2.2
+
+- Live Activity: labels and numbers centred in every tile on the Lock Screen, in CarPlay and in the Dynamic Island; the tyre tile puts its label above the four pressures.
+
 ## 2.1
 - No top row on the dashboard: Track/Street is picked in the menu, the track and lap sit in the delta tile, the clock in the Street trip row, warnings cover the shift lights.
 - Tiles after the Timedash widget look: rounded, no frames, colour only when it means something (blue warm-up, orange warm, behind or low tyre, red hot, green ahead, purple new best), Hanken Grotesk.

@@ -62,11 +62,11 @@ private struct Stat: View {
     var size: CGFloat
     var labelSize: CGFloat = 11
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .center, spacing: 1) {
             Text(label).font(Race.font(labelSize, .semibold)).opacity(0.65).lineLimit(1).minimumScaleFactor(0.6)
             Text(value).font(Race.font(size)).lineLimit(1).minimumScaleFactor(0.5)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .center)
     }
 }
 
@@ -132,7 +132,7 @@ private func head(_ s: CS) -> String {
 /// Lap clock, lap time just done, or Waiting, with the track and lap above it.
 private func lapTile(_ s: CS, size: CGFloat, radius: CGFloat = 14, label: Bool = true) -> some View {
     Tile(radius: radius, pad: label ? 8 : 5) {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .center, spacing: 1) {
             switch Timing(s) {
             case .done(let ms, _, let lap):
                 if label {
@@ -148,7 +148,7 @@ private func lapTile(_ s: CS, size: CGFloat, radius: CGFloat = 14, label: Bool =
                 Text("Waiting").font(Race.font(size * 0.8)).lineLimit(1).minimumScaleFactor(0.5)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .center)
     }
 }
 
@@ -322,7 +322,7 @@ struct DashCard: View {
 
     private func psi(_ i: Int) -> Text {
         let v = s.tyres.flatMap { i < $0.count && $0[i] > 0 ? $0[i] : nil }
-        return Text(CS.psi(v)).font(Race.font(15))
+        return Text(CS.psi(v)).font(Race.font(13)).lineLimit(1).minimumScaleFactor(0.7)
     }
 
     /// Four tyre pressures around a small car; orange (red below 22 psi) when one is low.
@@ -332,14 +332,17 @@ struct DashCard: View {
             guard let l = low else { return nil }
             return l < 22 ? Race.hot : l < 26 ? Race.amber : nil
         }()
-        return Tile(fill: fill) {
-            HStack(spacing: 8) {
-                Text(fill == nil ? "Tyres psi" : "Tyre low").font(Race.font(11, .semibold)).opacity(0.65)
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 0) { psi(0); psi(2) }
-                RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(lineWidth: 1.5).opacity(0.5).frame(width: 13, height: 32)
-                VStack(alignment: .leading, spacing: 0) { psi(1); psi(3) }
+        // Label above, the four pressures around a small car below, all centred like the other tiles.
+        return Tile(fill: fill, pad: 6) {
+            VStack(spacing: 1) {
+                Text(fill == nil ? "Tyres psi" : "Tyre low").font(Race.font(11, .semibold)).opacity(0.65).lineLimit(1)
+                HStack(spacing: 8) {
+                    VStack(alignment: .trailing, spacing: -1) { psi(0); psi(2) }
+                    RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(lineWidth: 1.5).opacity(0.5).frame(width: 10, height: 24)
+                    VStack(alignment: .leading, spacing: -1) { psi(1); psi(3) }
+                }
             }
+            .frame(maxWidth: .infinity)
         }
     }
 }
