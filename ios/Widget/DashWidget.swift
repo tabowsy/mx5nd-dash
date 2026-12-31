@@ -139,7 +139,7 @@ private func lapTile(_ s: CS, size: CGFloat, radius: CGFloat = 14, label: Bool =
                     Text("\(s.track ?? "Track") · \(s.stage == true ? "Run" : "Lap") \(lap.map(String.init) ?? "") done")
                         .font(Race.font(11, .semibold)).opacity(0.65).lineLimit(1)
                 }
-                Text(CS.lapText(ms)).font(Race.font(size)).lineLimit(1).minimumScaleFactor(0.5)
+                Text(CS.lapText(ms)).font(Race.font(size)).lineLimit(1).minimumScaleFactor(0.3)
             case .running(let st):
                 if label { Text(head(s)).font(Race.font(11, .semibold)).opacity(0.65).lineLimit(1) }
                 LapClock(start: st, size: size)
