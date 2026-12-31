@@ -219,7 +219,23 @@ final class Live {
         let changed = sent.map { !Live.same($0, s) } ?? true
         guard force || shift || (changed && gap >= 1) || gap >= 10 else { return }
         sent = s; lastSend = Date()
-        let a = activity, t = stamped(s)
-        Task { await a?.update(.init(state: t, staleDate: Date().addingTimeInterval(30))) }
+        send(.init(state: stamped(s), staleDate: Date().addingTimeInterval(30)))
+    }
+
+    /// Updates go out one after the other, always the newest. Sent side by side (one Task each) they could
+    /// arrive out of order, so an older gear could land last and stay on the card.
+    private var next: ActivityContent<DashAttributes.ContentState>?
+    private var sending = false
+    private func send(_ c: ActivityContent<DashAttributes.ContentState>) {
+        next = c
+        guard !sending else { return }
+        sending = true
+        Task { @MainActor [weak self] in
+            while let self, let c = self.next, let a = self.activity {
+                self.next = nil
+                await a.update(c)
+            }
+            self?.sending = false
+        }
     }
 }

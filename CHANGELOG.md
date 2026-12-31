@@ -4,6 +4,11 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 2.3
+
+- Track: the shift lights fill from 0 rpm like Street (they used to start 2200 rpm below the shift point, so they stayed dark on the road), then flash at the shift point.
+- Live Activity: updates go out one after the other, always the newest, so a gear change can no longer be overwritten by an older update; the app also asks iOS for frequent updates.
+
 ## 2.2
 
 - Live Activity: labels and numbers centred in every tile on the Lock Screen, in CarPlay and in the Dynamic Island; the tyre tile puts its label above the four pressures.

@@ -14,7 +14,7 @@ A Dragy GPS meter can be connected at the same time. **Demo** plays a short reco
 
 ## Track and Street
 
-Two modes, switched in the menu. **Track** puts the lap time first: delta to the best lap (green ahead, amber behind, purple for a new best), last and best lap, shift lights over the last 2200 rpm, and a G circle from the Dragy speed. **Street** shows the car's health: coolant with a warm-up hint, intake and outside air, low-tyre warnings, the trip and the driving time. Both show RPM first and the tyres around a top view of the car. Here playing the demo drive (the lap times are made up):
+Two modes, switched in the menu. **Track** puts the lap time first: delta to the best lap (green ahead, amber behind, purple for a new best), last and best lap, shift lights that flash at the shift point, and a G circle from the Dragy speed. **Street** shows the car's health: coolant with a warm-up hint, intake and outside air, low-tyre warnings, the trip and the driving time. Both show RPM first and the tyres around a top view of the car. Here playing the demo drive (the lap times are made up):
 
 ![Track and Street](docs/looks.jpg)
 
