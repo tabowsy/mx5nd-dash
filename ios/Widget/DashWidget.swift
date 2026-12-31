@@ -320,7 +320,7 @@ struct DashCard: View {
         .background { art }
     }
 
-    private func psi(_ i: Int) -> Text {
+    private func psi(_ i: Int) -> some View {
         let v = s.tyres.flatMap { i < $0.count && $0[i] > 0 ? $0[i] : nil }
         return Text(CS.psi(v)).font(Race.font(13)).lineLimit(1).minimumScaleFactor(0.7)
     }
