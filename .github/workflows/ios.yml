@@ -4,6 +4,8 @@ on:
     branches: [main, next]
     paths: [index.html, "ios/**", .github/workflows/ios.yml]
   workflow_dispatch:
+    inputs:
+      release: {description: "Publish the ipa as a GitHub Release", type: boolean, default: false}
 permissions: {contents: read}
 concurrency: {group: "ios-${{ github.ref }}", cancel-in-progress: true}
 jobs:
@@ -49,3 +51,30 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: simulator, path: ios/build/sim}
+  release:
+    # Only when started by hand with "release" ticked: the ipa goes to a GitHub Release named after VER.
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
+    needs: [build, simulator]
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: MX5Dash-ipa}
+      - name: Publish
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          V=$(grep -o "const VER='[0-9.]*'" index.html | grep -o "[0-9][0-9.]*")
+          cat > notes.md <<EOF
+          mx5nd dash $V (app ${{ github.run_number }})
+
+          安裝：下載 MX5Dash.ipa，用自己的 Apple ID 和 Sideloadly 安裝到 iPhone（免費 Apple ID 每 7 天要重新安裝一次）。Sideloadly 不要勾選移除 app extensions，不然鎖定畫面和 CarPlay 的卡片會不見。
+
+          App 裡沒有 CAN 對應資料。打開後在選單按 Import profile，匯入你自己的 RaceChrono 設定檔（.rcz）才讀得到車子。沒有設定檔可以按 Demo 看示範。
+
+          更新內容見 CHANGELOG.md。
+          EOF
+          sed -i 's/^          //' notes.md
+          mv MX5Dash.ipa "MX5Dash-$V.ipa"
+          gh release create "v$V-${{ github.run_number }}" "MX5Dash-$V.ipa" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "mx5nd dash $V" --notes-file notes.md --latest
