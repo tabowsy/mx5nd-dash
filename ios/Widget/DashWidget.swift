@@ -130,19 +130,21 @@ private func head(_ s: CS) -> String {
 }
 
 /// Lap clock, lap time just done, or Waiting, with the track and lap above it.
-private func lapTile(_ s: CS, size: CGFloat, radius: CGFloat = 14) -> some View {
-    Tile(radius: radius) {
+private func lapTile(_ s: CS, size: CGFloat, radius: CGFloat = 14, label: Bool = true) -> some View {
+    Tile(radius: radius, pad: label ? 8 : 5) {
         VStack(alignment: .leading, spacing: 1) {
             switch Timing(s) {
             case .done(let ms, _, let lap):
-                Text("\(s.track ?? "Track") · \(s.stage == true ? "Run" : "Lap") \(lap.map(String.init) ?? "") done")
-                    .font(Race.font(11, .semibold)).opacity(0.65).lineLimit(1)
+                if label {
+                    Text("\(s.track ?? "Track") · \(s.stage == true ? "Run" : "Lap") \(lap.map(String.init) ?? "") done")
+                        .font(Race.font(11, .semibold)).opacity(0.65).lineLimit(1)
+                }
                 Text(CS.lapText(ms)).font(Race.font(size)).lineLimit(1).minimumScaleFactor(0.5)
             case .running(let st):
-                Text(head(s)).font(Race.font(11, .semibold)).opacity(0.65).lineLimit(1)
+                if label { Text(head(s)).font(Race.font(11, .semibold)).opacity(0.65).lineLimit(1) }
                 LapClock(start: st, size: size)
             case .waiting:
-                Text(s.track ?? "No track").font(Race.font(11, .semibold)).opacity(0.65).lineLimit(1)
+                if label { Text(s.track ?? "No track").font(Race.font(11, .semibold)).opacity(0.65).lineLimit(1) }
                 Text("Waiting").font(Race.font(size * 0.8)).lineLimit(1).minimumScaleFactor(0.5)
             }
         }
@@ -273,12 +275,14 @@ struct DashCard: View {
 
     @ViewBuilder private func smallBody(_ narrow: Bool) -> some View {
         if s.isTrack {
-            lapTile(s, size: 26, radius: 12)
-            resultTile(s, size: 17, radius: 12).frame(width: narrow ? 62 : 74)
+            lapTile(s, size: narrow ? 24 : 26, radius: 12, label: !narrow)
+            resultTile(s, size: narrow ? 15 : 17, radius: 12).frame(width: narrow ? 58 : 74)
         } else if let a = s.alert, a.hasPrefix("TYRE") {
+            // "TYRE LOW RL 24.2": corner in the label, pressure as the value
+            let w = a.replacingOccurrences(of: "TYRE LOW ", with: "").split(separator: " ")
             coolantTile(s, size: 24, radius: 12)
             Tile(fill: s.alertRed == true ? Race.hot : Race.amber, radius: 12) {
-                Stat(label: "Tyre low", value: a.replacingOccurrences(of: "TYRE LOW ", with: ""), size: 20)
+                Stat(label: "\(w.first ?? "") low", value: w.count > 1 ? String(w[1]) : "–", size: 24)
             }
         } else {
             tempTiles(s, size: 24, out: !narrow, radius: 12)
