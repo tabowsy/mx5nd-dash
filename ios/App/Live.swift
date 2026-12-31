@@ -28,6 +28,7 @@ final class Live {
     private var activity: Activity<DashAttributes>?
     private var sent: DashAttributes.ContentState?
     private var lastSend = Date.distantPast, lastTry = Date.distantPast
+    private var gearSeen: Int?, gearSince = Date()
     private var timer: Timer?
     private var sends: [Date] = []                // updates sent, last 10 s
     private var dismissed = false              // swiped away by the user: wait for the next connection
@@ -202,7 +203,17 @@ final class Live {
             && a.trip.map { Int($0) } == b.trip.map { Int($0) } && a.tyres?.map { Int($0) } == b.tyres?.map { Int($0) }
     }
 
-    /// At most one update a second.
+    /// `s` with each temperature that is within 1 of `ref` replaced by ref's value.
+    static func temps(_ s: DashAttributes.ContentState, like ref: DashAttributes.ContentState) -> DashAttributes.ContentState {
+        var s = s
+        func near(_ a: Int?, _ b: Int?) -> Bool { if let a, let b { return abs(a - b) <= 1 }; return a == b }
+        if near(s.coolant, ref.coolant) { s.coolant = ref.coolant }
+        if near(s.intake, ref.intake) { s.intake = ref.intake }
+        if near(s.ambient, ref.ambient) { s.ambient = ref.ambient }
+        return s
+    }
+
+    /// Sends a card update when something worth showing changed (see the rules below).
     private func push(force: Bool) {
         let s = state
         guard on, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
@@ -211,7 +222,7 @@ final class Live {
             guard s.live, !dismissed, Date().timeIntervalSince(lastTry) > 5 else { return }
             lastTry = Date()
             do {
-                activity = try Activity.request(attributes: DashAttributes(), content: .init(state: stamped(s), staleDate: Date().addingTimeInterval(90)))
+                activity = try Activity.request(attributes: DashAttributes(), content: .init(state: stamped(s), staleDate: Date().addingTimeInterval(150)))
                 sent = s; lastSend = Date()
                 LiveLog.shared.write("start", s, activity: activity)
             } catch { NSLog("Live Activity could not start: \(error)"); LiveLog.shared.write("start failed", s) }
@@ -223,11 +234,15 @@ final class Live {
         // sends many updates (it uses up a budget, then holds updates back), so other changes go out at most every 5 s
         // and an unchanged card every 30 s; a gear change and the page's lap events go out at once.
         let gap = Date().timeIntervalSince(lastSend)
-        let shift = s.gear != sent?.gear && gap >= 0.25
-        let changed = sent.map { !Live.same($0, s) } ?? true
-        guard force || shift || (changed && gap >= 5) || gap >= 30 else { return }
+        // A new gear must hold for 0.5 s: a shift passes through N (clutch in) and other gears for a moment,
+        // and each of those used to cost an update. A temperature counts as changed only when it moved 2 or more
+        // (89/90 flicker used to send every 5 s); smaller drifts go out with the 60 s keepalive.
+        if s.gear != gearSeen { gearSeen = s.gear; gearSince = Date() }
+        let shift = s.gear != sent?.gear && Date().timeIntervalSince(gearSince) >= 0.5
+        let changed = sent.map { !Live.same($0, Live.temps(s, like: $0)) } ?? true
+        guard force || shift || (changed && gap >= 5) || gap >= 60 else { return }
         sent = s; lastSend = Date()
-        send(.init(state: stamped(s), staleDate: Date().addingTimeInterval(90)))
+        send(.init(state: stamped(s), staleDate: Date().addingTimeInterval(150)))
     }
 
     /// Updates go out one after the other, always the newest. Sent side by side (one Task each) they could

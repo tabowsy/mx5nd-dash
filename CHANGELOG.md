@@ -4,6 +4,10 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 2.6
+
+- Live Activity sends about half as many updates (Oscar's 21-minute log: 322 updates, would now be about 144), so iOS should keep showing them for longer. A new gear must hold for 0.5 s before it goes out (a shift used to send N and passing gears too). A temperature counts only when it moves by 2 or more; smaller drifts go out with the keepalive, now every 60 s. Card turns stale after 150 s.
+
 ## 2.5
 
 - Live Activity sends fewer updates so iOS does not start holding them back after a while: gear changes and lap events still go out at once, temperatures and tyres at most every 5 s, an unchanged card every 30 s (was 1 s and 10 s).
