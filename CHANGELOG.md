@@ -4,6 +4,11 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 2.4
+
+- Live Activity: if iOS holds one card update for more than 3 s, the next one goes out anyway, so the card can no longer freeze behind a stuck update.
+- Live log: every card update (time, app in front or background, card state, gear, coolant, how long iOS took) goes to Files > On My iPhone > MX-5 > Live log, one file per app launch, the last 10 kept.
+
 ## 2.3
 
 - Track: the shift lights fill from 0 rpm like Street (they used to start 2200 rpm below the shift point, so they stayed dark on the road), then flash at the shift point.

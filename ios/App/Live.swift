@@ -44,6 +44,12 @@ final class Live {
         NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: nil) { _ in
             Live.endAll()
         }
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            LiveLog.shared.write("app to background", self?.sent, activity: self?.activity)
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            LiveLog.shared.write("app to front", self?.sent, activity: self?.activity)
+        }
     }
 
     /// Ends every card and waits (at most 2 s) so it is done before the app exits.
@@ -176,7 +182,7 @@ final class Live {
         // No CAN data for 2 minutes (box disconnected or car off): the card goes away.
         // iOS only lets a card start while the app is open, so a short drop out (a tunnel) does not end it.
         let last = seen.values.max() ?? lastData
-        if Date().timeIntervalSince(last) > 120 { stop() } else { push(force: false) }
+        if Date().timeIntervalSince(last) > 120 { LiveLog.shared.write("no CAN data 2 min, end", nil, activity: activity); stop() } else { push(force: false) }
     }
 
     /// The CarPlay widget: values saved every time, a refresh asked for now and then (iOS limits these).
@@ -200,14 +206,15 @@ final class Live {
     private func push(force: Bool) {
         let s = state
         guard on, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        if let a = activity, a.activityState == .ended || a.activityState == .dismissed { activity = nil; sent = nil; dismissed = a.activityState == .dismissed }
+        if let a = activity, a.activityState == .ended || a.activityState == .dismissed { LiveLog.shared.write("gone", s, activity: a); activity = nil; sent = nil; dismissed = a.activityState == .dismissed }
         if activity == nil {
             guard s.live, !dismissed, Date().timeIntervalSince(lastTry) > 5 else { return }
             lastTry = Date()
             do {
                 activity = try Activity.request(attributes: DashAttributes(), content: .init(state: stamped(s), staleDate: Date().addingTimeInterval(30)))
                 sent = s; lastSend = Date()
-            } catch { NSLog("Live Activity could not start: \(error)") }
+                LiveLog.shared.write("start", s, activity: activity)
+            } catch { NSLog("Live Activity could not start: \(error)"); LiveLog.shared.write("start failed", s) }
             return
         }
         // While data comes in, send once a second even if nothing changed, so the card's clock shows real delivery.
@@ -224,18 +231,60 @@ final class Live {
 
     /// Updates go out one after the other, always the newest. Sent side by side (one Task each) they could
     /// arrive out of order, so an older gear could land last and stay on the card.
+    /// If iOS holds one update for more than 3 s, the next goes out anyway (a new round), so the card
+    /// can never stay frozen behind a stuck update.
     private var next: ActivityContent<DashAttributes.ContentState>?
-    private var sending = false
+    private var sending = false, round = 0, sendStart = Date.distantPast
     private func send(_ c: ActivityContent<DashAttributes.ContentState>) {
         next = c
-        guard !sending else { return }
+        if sending && Date().timeIntervalSince(sendStart) < 3 { return }
+        if sending { LiveLog.shared.write("stuck", c.state, ms: Int(Date().timeIntervalSince(sendStart) * 1000), activity: activity) }
+        round += 1
+        let r = round
         sending = true
         Task { @MainActor [weak self] in
-            while let self, let c = self.next, let a = self.activity {
+            while let self, self.round == r, let c = self.next, let a = self.activity {
                 self.next = nil
+                let t0 = Date(); self.sendStart = t0
                 await a.update(c)
+                LiveLog.shared.write("sent", c.state, ms: Int(Date().timeIntervalSince(t0) * 1000), activity: a)
             }
-            self?.sending = false
+            if let self, self.round == r { self.sending = false }
         }
+    }
+}
+
+/// A log of every card update, for finding out why the card stops changing. One file per app launch in
+/// Files > On My iPhone > MX-5 > Live log (the page pauses in the background; this keeps running).
+final class LiveLog {
+    static let shared = LiveLog()
+    private var h: FileHandle?
+    private var lines = 0
+    private let f: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm:ss.SSS"; return f }()
+    private init() {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Live log", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let n = DateFormatter(); n.dateFormat = "yyyyMMdd-HHmmss"
+        let u = dir.appendingPathComponent("live-\(n.string(from: Date())).csv")
+        FileManager.default.createFile(atPath: u.path, contents: Data("time,event,app,card,gear,coolant,mode,ms,rate_hz\n".utf8))
+        h = try? FileHandle(forWritingTo: u); _ = try? h?.seekToEnd()
+        // keep the last 10 logs
+        if let all = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil).filter({ $0.pathExtension == "csv" }).sorted(by: { $0.lastPathComponent < $1.lastPathComponent }), all.count > 10 {
+            for x in all.prefix(all.count - 10) { try? FileManager.default.removeItem(at: x) }
+        }
+    }
+    func write(_ event: String, _ s: DashAttributes.ContentState?, ms: Int? = nil, activity: Activity<DashAttributes>? = nil) {
+        guard lines < 50000, let h else { return }
+        lines += 1
+        let app: String = {
+            switch UIApplication.shared.applicationState { case .active: return "front"; case .inactive: return "inactive"; default: return "back" }
+        }()
+        let card: String = {
+            guard let a = activity else { return "none" }
+            switch a.activityState { case .active: return "active"; case .stale: return "stale"; case .ended: return "ended"; case .dismissed: return "dismissed"; @unknown default: return "other" }
+        }()
+        let row = [f.string(from: Date()), event, app, card, s?.gear.map { String($0) } ?? "", s?.coolant.map { String($0) } ?? "", s?.mode ?? "",
+                   ms.map { String($0) } ?? "", s?.rate.map { String(format: "%.1f", $0) } ?? ""].joined(separator: ",") + "\n"
+        h.write(Data(row.utf8))
     }
 }
