@@ -2,7 +2,7 @@
 
 <img src="docs/icon.png" width="96" alt="App icon">
 
-<img src="docs/promo.gif" width="360" alt="The app playing the demo drive in Track, Street and landscape">
+![Track, Street, landscape and CarPlay](docs/promo.jpg)
 
 iPhone dashboard for a CAN box that speaks the RaceChrono DIY BLE protocol. Open it in the Bluefy browser.
 
