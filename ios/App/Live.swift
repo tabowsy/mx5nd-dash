@@ -211,7 +211,7 @@ final class Live {
             guard s.live, !dismissed, Date().timeIntervalSince(lastTry) > 5 else { return }
             lastTry = Date()
             do {
-                activity = try Activity.request(attributes: DashAttributes(), content: .init(state: stamped(s), staleDate: Date().addingTimeInterval(30)))
+                activity = try Activity.request(attributes: DashAttributes(), content: .init(state: stamped(s), staleDate: Date().addingTimeInterval(90)))
                 sent = s; lastSend = Date()
                 LiveLog.shared.write("start", s, activity: activity)
             } catch { NSLog("Live Activity could not start: \(error)"); LiveLog.shared.write("start failed", s) }
@@ -227,7 +227,7 @@ final class Live {
         let changed = sent.map { !Live.same($0, s) } ?? true
         guard force || shift || (changed && gap >= 5) || gap >= 30 else { return }
         sent = s; lastSend = Date()
-        send(.init(state: stamped(s), staleDate: Date().addingTimeInterval(30)))
+        send(.init(state: stamped(s), staleDate: Date().addingTimeInterval(90)))
     }
 
     /// Updates go out one after the other, always the newest. Sent side by side (one Task each) they could
