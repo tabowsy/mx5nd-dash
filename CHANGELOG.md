@@ -4,6 +4,10 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 2.5
+
+- Live Activity sends fewer updates so iOS does not start holding them back after a while: gear changes and lap events still go out at once, temperatures and tyres at most every 5 s, an unchanged card every 30 s (was 1 s and 10 s).
+
 ## 2.4
 
 - Live Activity: if iOS holds one card update for more than 3 s, the next one goes out anyway, so the card can no longer freeze behind a stuck update.

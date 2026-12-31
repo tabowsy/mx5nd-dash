@@ -220,11 +220,12 @@ final class Live {
         // While data comes in, send once a second even if nothing changed, so the card's clock shows real delivery.
         // A gear change goes out at once (at most 4 a second, so a slipping clutch does not flood iOS).
         // Only what the cards show counts as a change (gear and three temperatures). iOS slows down an app that
-        // sends many updates, so an unchanged card goes out only every 10 s; a gear change goes out at once.
+        // sends many updates (it uses up a budget, then holds updates back), so other changes go out at most every 5 s
+        // and an unchanged card every 30 s; a gear change and the page's lap events go out at once.
         let gap = Date().timeIntervalSince(lastSend)
         let shift = s.gear != sent?.gear && gap >= 0.25
         let changed = sent.map { !Live.same($0, s) } ?? true
-        guard force || shift || (changed && gap >= 1) || gap >= 10 else { return }
+        guard force || shift || (changed && gap >= 5) || gap >= 30 else { return }
         sent = s; lastSend = Date()
         send(.init(state: stamped(s), staleDate: Date().addingTimeInterval(30)))
     }
