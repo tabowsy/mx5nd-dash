@@ -40,7 +40,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red)
 body:not(.table) #app{height:100dvh;display:flex;flex-direction:column;gap:8px;padding:8px 12px 10px}
 #hint{flex:1 0 100%;color:var(--dim)}#ver{font-size:13px;opacity:.8;white-space:nowrap}#vb{position:fixed;left:6px;bottom:max(4px,env(safe-area-inset-bottom));z-index:99;font:11px system-ui,sans-serif;color:#fff;opacity:.55;pointer-events:none}
 /* menu: the same two rows (one in landscape) in every look; the gauges keep their full-screen size below it */
-#menu{flex:1 0 100%;display:grid;gap:8px}.bar{display:flex;gap:8px}.bar>button{flex:1 1 0;padding:0 8px}body:not(.table) #rec{display:none!important}header button{flex:1 1 0;min-width:min-content;padding:0 4px;font-size:15px;border-radius:10px;white-space:nowrap}
+#menu{flex:1 0 100%;display:grid;gap:8px}#mseg{flex:1.6 1 0;padding:2px;gap:2px;border-radius:10px}#mseg button{min-height:40px;border-radius:8px}.bar{display:flex;gap:8px}.bar>button{flex:1 1 0;padding:0 8px}body:not(.table) #rec{display:none!important}header button{flex:1 1 0;min-width:min-content;padding:0 4px;font-size:15px;border-radius:10px;white-space:nowrap}
 @media(orientation:landscape) and (min-width:560px){#menu{display:flex}.bar{flex:3 1 0}.bar+.bar{flex-grow:4}body:not(.table) #src{flex:1 1 auto;order:-2}#hint{flex:none!important;order:-1}}
 body:not(.table):not(.full) #app{height:auto;min-height:100dvh}
 body:not(.table):not(.full) #app>#dash{flex:none;height:calc(100dvh - 48px)}body.live:not(.table):not(.full) #app>#dash{height:calc(100dvh - 18px)}
@@ -54,16 +54,8 @@ body:not(.table):not(.full) #app>#dash{flex:none;height:calc(100dvh - 48px)}body
 #dash .box{background:var(--cell);border:1px solid var(--cell-b);border-radius:10px;overflow:hidden;min-height:0;min-width:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);container-type:size}
 #dash .w{display:contents}
 /* top bar: mode switch, track or clock, connection lights; an alert covers it */
-#dash .top{flex:none;height:38px;display:flex;align-items:center;gap:8px;position:relative}
-#mode{display:flex;background:var(--cell);border:1px solid var(--cell-b);border-radius:9px;padding:2px;height:34px;flex:none}
-#mode button{padding:0 12px;display:flex;align-items:center;font-size:14px;letter-spacing:.12em;color:var(--dim);border-radius:7px}
-#mode button[aria-pressed=true]{background:#e9edf3;color:#000}
-#dash .info{flex:1;min-width:0;text-align:right;font-size:15px;color:var(--sub);letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#dash .info b{color:#fff;font-weight:800}
-#dash .dots{display:flex;gap:5px;flex:none}
-#dash .dots i{font-style:normal;font-size:11px;letter-spacing:.08em;padding:3px 5px;border-radius:5px;background:#2a1010;color:#ff6b61;border:1px solid #5a1d1a}
-#dash .dots i.on{background:#13261a;color:#3fe07a;border-color:#1f4a2c}
-#al{position:absolute;inset:0;border-radius:9px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:24px;font-weight:800;letter-spacing:.06em;color:#fff;background:var(--hot);animation:alp 1s steps(2) infinite}
+#lights{flex:none;position:relative}
+#al{position:absolute;inset:0;z-index:2;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:24px;font-weight:800;letter-spacing:.06em;color:#fff;background:var(--hot);animation:alp 1s steps(2) infinite}
 #al[hidden]{display:none}#al.amb{background:var(--amb);color:#000;animation:none}#al small{font-size:15px;opacity:.8}
 @keyframes alp{50%{background:#b5160e}}
 /* shift lights */
@@ -120,38 +112,71 @@ body:not(.table):not(.full) #app>#dash{flex:none;height:calc(100dvh - 48px)}body
 #dash .t.cold .v,#dash .t.cold .k{color:var(--blu)}#dash .t.cold .bar b{background:var(--blu)}
 #dash .tm{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 /* tyres: one box per tyre around a top view of the car, same order in every box */
-#tyres{flex:none;display:grid;grid-template-rows:1fr 1fr;grid-template-columns:1fr 40px 1fr;gap:6px;min-height:0}
-#tyres .car{grid-column:2;grid-row:1/3;display:flex;align-items:center;justify-content:center;padding:4px 0}
-#tyres .car svg{width:100%;height:100%}
+#tyres{flex:none;display:grid;grid-template-rows:1fr 1fr;grid-template-columns:1fr var(--cw,118px) 1fr;gap:6px;min-height:0}
+#tyres .car{grid-column:2;grid-row:1/3;display:flex;align-items:center;justify-content:center;padding:6px 0;position:relative;min-height:0}
+#tyres .car>svg{width:100%;height:100%}
+/* G circle (Track): rings at 0.5, 1.0 and 1.5 g, the dot shows the force you feel (braking moves it up), the line the last 2 s */
+#tyres .gg{background:var(--cell);border:1px solid var(--cell-b);border-radius:10px;padding:4px}
+#gg .rg{fill:none;stroke:#262c36;stroke-width:.8}#gg .rg.one{stroke:#3a4250;stroke-width:1}#gg .ax{stroke:#1e232b;stroke-width:.8}
+#gtr{fill:none;stroke:rgba(0,232,90,.45);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#gdot{fill:var(--grn);stroke:#000;stroke-width:1.2}
+#gv{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:17px;font-weight:800}#gv small{font-size:11px;color:var(--sub);margin-left:2px;letter-spacing:.08em}
+#gk{position:absolute;left:8px;top:6px}
 #tyres .tc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 6px}
 #tyres .tc .p{font-size:min(36cqh,30cqw)}#tyres .tc .p.lo{color:var(--amb)}#tyres .tc .p.bad{color:var(--hot)}
 #tyres .tc .tt{font-size:min(19cqh,15cqw);font-weight:800;padding:2px 6px;border-radius:5px;color:#000;background:var(--off);min-width:2.2em;text-align:center}
 #tyres .tc .tt.x{color:var(--fg)}
-#trip{flex:none;height:50px;display:grid;grid-template-columns:1fr 1fr;gap:6px;cursor:pointer}
+#trip{flex:none;height:50px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;cursor:pointer}
 /* portrait order */
-#dash.track #hero{order:1}#dash.track #lb{order:2}#dash.track #mid{order:3}#dash.track .tm{order:4}#dash.track #tyres{order:5;height:170px}
-#dash.street #mid{order:1;flex:1 1 0;height:auto;grid-template-columns:40% 1fr}#dash.street .clt{order:2;flex:none;height:92px}#dash.street .tm{order:3;height:62px}#dash.street #tyres{order:4;height:176px}#dash.street #trip{order:5}
+#dash.track #hero{order:1}#dash.track #lb{order:2}#dash.track #mid{order:3}#dash.track .tm{order:4}#dash.track #tyres{order:5;height:232px;--cw:150px}
+#dash.street #mid{order:1;flex:1 1 0;height:auto;grid-template-columns:40% 1fr}#dash.street .clt{order:2;flex:none;height:92px}#dash.street .tm{order:3;height:62px}#dash.street #tyres{order:4;height:214px;--cw:118px}#dash.street #trip{order:5}
 #dash.track .tm{height:52px}
 #dash.street #mid .gear .v{font-size:min(80cqh,110cqw)}
 body:not(.full) #dash{min-height:600px}
+/* tiles (after the Timedash widget look Oscar sent): rounded tiles without frames, flat colour only when it means something
+   (blue cold, orange warm or behind, red hot, green ahead, purple new best), black text on colour, a grotesk typeface */
+#dash{--cell:#1c1d21;--cell-b:transparent;--sep:#2a2c31;--sub:#8d9099;--off:#2a2c31;--grn:#3ddc84;--amb:#ff9a1a;--hot:#ff3d1f;--blu:#62b8f6;--pur:#8e5cff;--thr:#3ddc84;--brk:#ff3d1f;
+ font-family:"Hanken Grotesk",-apple-system,sans-serif;font-weight:700;gap:6px}
+#dash .box{border:0;border-radius:20px;box-shadow:none}
+#dash .k{font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--sub)}
+#dash .v{font-weight:700;letter-spacing:-.03em;line-height:.9}
+#segs{height:30px;padding:0;gap:4px;background:none;border:0;border-radius:15px}#segs i{border-radius:8px;border:0}
+#segs.fl{box-shadow:none}
+#al{border-radius:15px;font-size:20px;font-weight:700;letter-spacing:0;color:#000}#al small{color:#000}
+#mid .gear{background:#232429;border-right:0}#mid .sr>div+div{border-top:2px solid #000}#mid .gear{border-right:2px solid #000}
+#mid .pd{border-left:2px solid #000}#mid .pd p{background:#2c2e34;border-radius:8px}#mid .pd i{border-radius:8px}
+#hero .tag{letter-spacing:0;border-radius:10px;padding:4px 10px}
+#hero .sub{text-transform:none;letter-spacing:0;font-weight:600}#hero .hd,#hero .ft{padding:12px 16px 0}#hero .ft{padding:0 16px 14px}
+#hero.dn{background:var(--amb)}#hero.up{background:var(--grn)}#hero.best *{color:#fff!important}
+#dash .t{padding:10px 14px 12px}#dash .t.mini{padding:0 14px}
+#dash .t.hot,#dash .t.warm,#dash .t.cold{border:0}#dash .t.hot *,#dash .t.warm *,#dash .t.cold *{color:#000!important}
+#dash .t.hot{background:var(--hot)}#dash .t.warm{background:var(--amb)}#dash .t.cold{background:var(--blu)}
+#dash .t.hot .bar,#dash .t.warm .bar,#dash .t.cold .bar{background:rgba(0,0,0,.18)}#dash .t.hot .bar b,#dash .t.warm .bar b,#dash .t.cold .bar b{background:#000}
+#dash .bar{height:8px;border-radius:4px}#dash .bar b{border-radius:4px}
+#tyres .tc{gap:4px}#tyres .tc.lo{background:var(--amb)}#tyres .tc.bad{background:var(--hot)}#tyres .tc.lo *,#tyres .tc.bad *{color:#000!important}
+#dash.track #tyres .tc.lo,#dash.track #tyres .tc.bad{background:var(--cell)}#dash.track #tyres .tc.lo .p{color:var(--amb)!important}#dash.track #tyres .tc.bad .p{color:var(--hot)!important}#dash.track #tyres .tc.lo .k,#dash.track #tyres .tc.bad .k{color:var(--sub)!important}
+#tyres .tc .tt{border-radius:9px;padding:2px 8px;font-weight:700}
+#tyres .gg{border:0;border-radius:20px}#gg .rg{stroke:#34363c}#gg .rg.one{stroke:#4a4d55}#gg .ax{stroke:#2a2c31}
+#gdot{fill:var(--amb);stroke:#000}#gtr{stroke:rgba(255,154,26,.5)}#gv{font-weight:700}
+#dash.near #mid .gear{background:rgba(255,61,31,.22)}
+#dash #rt{font-size:min(70cqh,36cqw)}#dash #sv{font-size:min(60cqh,27cqw)}#dash #mid .sr>div{padding:4px 14px}
 @media(orientation:landscape) and (min-width:560px){
  body:not(.full) #dash{min-height:300px}
- #dash{display:grid;grid-template-rows:38px 34px minmax(0,1fr);gap:6px}
- #dash .top,#segs{grid-column:1/-1}
+ #dash{display:grid;grid-template-rows:34px minmax(0,1fr);gap:6px}
+ #lights{grid-column:1/-1}
  #dash .w{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
- #dash.track{grid-template-columns:200px minmax(0,1fr) 206px}
+ #dash.track{grid-template-columns:196px minmax(0,1fr) 290px}
  #dash.track #mid,#dash.track #mid.ped{height:auto;flex:1 1 0;grid-template-columns:1fr;grid-template-rows:1.1fr 1fr}#dash.track #mid .pd{display:none}
  #dash.track #mid .gear{border-right:0;border-bottom:1px solid var(--sep)}
  #dash.track #lb{height:64px}
- #dash.track .tm{height:auto;grid-template-columns:1fr;grid-auto-rows:44px}
- #dash.track #tyres,#dash.street #tyres{height:auto;flex:1 1 0;grid-template-columns:1fr 26px 1fr}
- #dash.street{grid-template-columns:minmax(0,1fr) 170px 230px}
+ #dash.track .tm{height:44px}
+ #dash.track #tyres,#dash.street #tyres{height:auto;flex:1 1 0}#dash.track #tyres{--cw:118px}#dash.street #tyres{--cw:84px}
+ #dash.street{grid-template-columns:minmax(0,1fr) 170px 270px}
  #dash.street #mid{height:auto;flex:1 1 0;grid-template-columns:40% 1fr}
  #dash.street .clt{height:auto;flex:1.3 1 0}#dash.street .tm{height:auto;flex:2 1 0;grid-template-columns:1fr}#dash.street #trip{display:none}
 }
 </style></head><body>
 <div id="app">
-<header><span id="src">Not connected</span><span id="gst" hidden></span><span id="pst" role="status" hidden></span><div id="menu"><div class="bar"><button id="imp">Import profile</button><input id="pf" type="file" hidden><button id="ble" hidden>Connect CAN</button><button id="dgy" hidden>Connect Dragy</button></div><div class="bar"><button id="play">Demo</button><button id="set">Customize</button><button id="trk">Timing</button><button id="view">Dashboard</button><button id="rec">Start recording</button></div></div><span id="hint">Tap the gear or rpm to hide or show this menu. <small id="ver"></small></span><div id="tim" hidden><b id="tnow">–</b><span id="tdel"></span><span id="tinf"></span></div></header><div id="vb"></div>
+<header><span id="src">Not connected</span><span id="gst" hidden></span><span id="pst" role="status" hidden></span><div id="menu"><div class="bar"><div class="seg" id="mseg" role="group" aria-label="Mode"><button value="track">Track</button><button value="street">Street</button></div><button id="imp">Import profile</button><input id="pf" type="file" hidden><button id="ble" hidden>Connect CAN</button><button id="dgy" hidden>Connect Dragy</button></div><div class="bar"><button id="play">Demo</button><button id="set">Customize</button><button id="trk">Timing</button><button id="view">Dashboard</button><button id="rec">Start recording</button></div></div><span id="hint">Tap the gear or rpm to hide or show this menu. <small id="ver"></small></span><div id="tim" hidden><b id="tnow">–</b><span id="tdel"></span><span id="tinf"></span></div></header><div id="vb"></div>
 <main id="dash"></main>
 <section id="tbl"><div class="f" id="recbox" hidden><span id="rst"></span></div><div class="f" id="recs" hidden><select id="rsel" aria-label="Recording"></select><button id="share">Share</button><button id="rcopy">Copy</button><button id="rdel">Delete</button></div><div class="seg" id="tabs" role="group" aria-label="Show"><button value="sig" aria-pressed="true">Signals</button><button value="gps" aria-pressed="false">GPS and map</button></div><div id="gpsv"><canvas id="gmap" role="img" aria-label="Map of your position and the track"></canvas><dl id="ginfo"></dl></div><table><thead><tr><th>Signal</th><th>Now</th><th>Min</th><th>Max</th><th>Hz</th></tr></thead><tbody id="tb"></tbody></table><button id="zero">Reset min/max</button><div id="scanbox" hidden><div class="f"><button id="any">Show all devices</button><button id="scan" hidden>Scan all signals</button><button id="copy">Copy data</button></div><pre id="log"></pre><pre id="raw"></pre></div></section>
 </div>
@@ -164,7 +189,7 @@ body:not(.full) #dash{min-height:600px}
 <h3>This track</h3><div class="f"><label>Name <input id="tname" type="text" maxlength="40"></label><button id="trev">Add reversed copy</button><button id="tclr">Clear runs</button><button id="tdel1">Delete track</button></div></div>
 <div class="end"><span></span><button id="tgo">Done</button></div></dialog>
 <dialog id="dlg" aria-labelledby="dt"><h1 id="dt">Customize dashboard</h1><p>Settings are saved in this browser. <span id="ver2"></span></p>
-<h3>Mode</h3><div class="seg" id="look" role="group" aria-label="Mode"><button value="track">Track</button><button value="street">Street</button></div><p>Track puts the lap time first. Street shows the car's health, the trip and the clock. You can also switch at the top left of the dashboard.</p>
+<h3>Mode</h3><div class="seg" id="look" role="group" aria-label="Mode"><button value="track">Track</button><button value="street">Street</button></div><p>Track puts the lap time first. Street shows the car's health, the trip and the clock. You can also switch in the menu.</p>
 <h3>Tachometer</h3><div class="f"><label>Redline <input id="red" type="number" step="100" min="3000" max="8000"></label><label>Shift point <input id="shift" type="number" step="100" min="3000" max="8000"></label></div>
 <h3>Tires on track</h3><div class="f"><label>Hot pressure target, psi <input id="psi" type="number" step="0.5" min="15" max="50"></label></div><p>On Track the pressure turns amber 1 psi away from the target and red 2 psi away. On Street it turns amber below 26 psi and red below 22.</p>
 
@@ -226,21 +251,22 @@ const MAX=8000,ang=r=>-135+270*Math.min(Math.max(r,0),MAX)/MAX;
 const pt=(a,r)=>{a=(a-90)*Math.PI/180;return(180+r*Math.cos(a)).toFixed(1)+' '+(180+r*Math.sin(a)).toFixed(1)};
 const K=t=>`<span class="k">${t}</span>`,TN=['FL','FR','RL','RR'];
 // 2.0: two modes. Track puts the lap time first, Street the health of the car. Both keep the same tyre layout.
-const CAR='<svg viewBox="0 0 40 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect x="6" y="6" width="28" height="108" rx="12" fill="none" stroke="#3a4250" stroke-width="2.5"/><rect x="10" y="36" width="20" height="22" rx="4" fill="#1a1f27" stroke="#3a4250" stroke-width="2"/><rect x="1" y="16" width="6" height="22" rx="2" fill="#566070"/><rect x="33" y="16" width="6" height="22" rx="2" fill="#566070"/><rect x="1" y="82" width="6" height="22" rx="2" fill="#566070"/><rect x="33" y="82" width="6" height="22" rx="2" fill="#566070"/></svg>';
+const CARP='<path d="M54.5 46.3L59.3 48.9L58.3 52.0L54.5 52.0ZM5.5 46.3L0.7 48.9L1.7 52.0L5.5 52.0Z" fill="#3a4250"/><path d="M30.0 1.1C35.4 1.1 42.8 3.7 46.3 4.9C49.7 6.1 49.7 7.2 50.9 8.3C52.1 9.5 52.5 10.6 53.2 11.8C54.0 12.9 54.7 14.0 55.1 15.2C55.6 16.3 55.8 17.5 55.9 18.6C56.0 19.7 55.8 20.9 55.8 22.0C55.7 23.2 55.7 24.3 55.6 25.4C55.6 26.6 55.5 27.7 55.3 28.9C55.1 30.0 54.6 31.1 54.5 32.3C54.3 33.4 54.3 34.6 54.3 35.7C54.3 36.8 54.3 38.0 54.4 39.1C54.4 40.3 54.5 41.4 54.5 42.5C54.5 43.7 54.5 44.8 54.6 46.0C54.7 47.1 54.8 48.2 54.9 49.4C55.0 50.5 55.1 51.7 55.2 52.8C55.2 53.9 55.2 55.1 55.1 56.2C55.1 57.4 55.1 58.5 55.1 59.6C55.1 60.8 55.0 61.9 55.1 63.1C55.1 64.2 55.3 65.3 55.4 66.5C55.4 67.6 55.5 68.8 55.5 69.9C55.5 71.0 55.4 72.2 55.4 73.3C55.4 74.5 55.3 75.6 55.3 76.7C55.4 77.9 55.7 79.0 55.8 80.2C55.9 81.3 56.1 82.4 56.1 83.6C56.1 84.7 56.1 85.9 56.0 87.0C56.0 88.1 55.8 89.3 55.6 90.4C55.4 91.6 55.3 92.7 54.9 93.8C54.5 95.0 54.0 96.1 53.4 97.3C52.8 98.4 52.0 99.5 51.4 100.7C50.7 101.8 50.6 103.0 49.4 104.1C48.2 105.2 47.5 106.5 44.2 107.5C41.0 108.5 34.8 110.2 30.0 110.2C25.2 110.2 19.0 108.5 15.8 107.5C12.5 106.5 11.8 105.2 10.6 104.1C9.4 103.0 9.3 101.8 8.6 100.7C8.0 99.5 7.2 98.4 6.6 97.3C6.0 96.1 5.5 95.0 5.1 93.8C4.7 92.7 4.6 91.6 4.4 90.4C4.2 89.3 4.0 88.1 4.0 87.0C3.9 85.9 3.9 84.7 3.9 83.6C3.9 82.4 4.1 81.3 4.2 80.2C4.3 79.0 4.6 77.9 4.7 76.7C4.7 75.6 4.6 74.5 4.6 73.3C4.6 72.2 4.5 71.0 4.5 69.9C4.5 68.8 4.6 67.6 4.6 66.5C4.7 65.3 4.9 64.2 4.9 63.1C5.0 61.9 4.9 60.8 4.9 59.6C4.9 58.5 4.9 57.4 4.9 56.2C4.8 55.1 4.8 53.9 4.8 52.8C4.9 51.7 5.0 50.5 5.1 49.4C5.2 48.2 5.3 47.1 5.4 46.0C5.5 44.8 5.5 43.7 5.5 42.5C5.5 41.4 5.6 40.3 5.6 39.1C5.7 38.0 5.7 36.8 5.7 35.7C5.7 34.6 5.7 33.4 5.5 32.3C5.4 31.1 4.9 30.0 4.7 28.9C4.5 27.7 4.4 26.6 4.4 25.4C4.3 24.3 4.3 23.2 4.2 22.0C4.2 20.9 4.0 19.7 4.1 18.6C4.2 17.5 4.4 16.3 4.9 15.2C5.3 14.0 6.0 12.9 6.8 11.8C7.5 10.6 7.9 9.5 9.1 8.3C10.3 7.2 10.3 6.1 13.7 4.9C17.2 3.7 24.6 1.1 30.0 1.1Z" fill="#11151b" stroke="#566070" stroke-width="1.6" stroke-linejoin="round"/><path d="M30.0 32.7C35.3 32.7 42.7 35.0 46.0 36.1C49.3 37.2 49.1 38.1 49.9 39.1C50.7 40.1 50.7 41.1 50.9 42.2C51.1 43.2 51.0 44.2 51.1 45.2C51.2 46.2 51.5 47.2 51.5 48.2C51.5 49.3 51.3 50.3 51.2 51.3C51.1 52.3 51.1 53.3 51.0 54.3C51.0 55.3 51.1 56.3 51.1 57.4C51.1 58.4 51.2 59.4 51.0 60.4C50.8 61.4 50.2 62.4 50.0 63.4C49.8 64.5 49.8 65.5 49.8 66.5C49.7 67.5 49.7 68.5 49.8 69.5C50.0 70.5 50.6 71.5 50.7 72.6C50.8 73.6 50.7 74.6 50.6 75.6C50.6 76.6 50.5 77.6 50.4 78.6C50.2 79.7 50.0 80.7 49.8 81.7C49.6 82.7 49.7 83.7 49.0 84.7C48.2 85.7 48.4 86.9 45.2 87.8C42.0 88.6 35.1 89.7 30.0 89.7C24.9 89.7 18.0 88.6 14.8 87.8C11.6 86.9 11.8 85.7 11.0 84.7C10.3 83.7 10.4 82.7 10.2 81.7C10.0 80.7 9.8 79.7 9.6 78.6C9.5 77.6 9.4 76.6 9.4 75.6C9.3 74.6 9.2 73.6 9.3 72.6C9.4 71.5 10.0 70.5 10.2 69.5C10.3 68.5 10.3 67.5 10.2 66.5C10.2 65.5 10.2 64.5 10.0 63.4C9.8 62.4 9.2 61.4 9.0 60.4C8.8 59.4 8.9 58.4 8.9 57.4C8.9 56.3 9.0 55.3 9.0 54.3C8.9 53.3 8.9 52.3 8.8 51.3C8.7 50.3 8.5 49.3 8.5 48.2C8.5 47.2 8.8 46.2 8.9 45.2C9.0 44.2 8.9 43.2 9.1 42.2C9.3 41.1 9.3 40.1 10.1 39.1C10.9 38.1 10.7 37.2 14.0 36.1C17.3 35.0 24.7 32.7 30.0 32.7Z" fill="#07090c" stroke="#3a4250" stroke-width="1.2"/><path d="M30.0 32.7C34.7 32.7 41.0 34.5 44.1 35.3C47.2 36.1 47.4 36.8 48.4 37.6C49.5 38.4 50.0 39.1 50.4 39.9C50.8 40.6 50.8 41.4 50.9 42.2C51.0 42.9 51.1 43.7 51.1 44.4C51.1 45.2 50.9 46.0 51.0 46.7C51.2 47.5 51.8 48.2 51.9 49.0C51.9 49.8 51.4 50.5 51.2 51.3C51.0 52.0 54.5 52.8 50.9 53.6C47.4 54.3 37.0 55.8 30.0 55.8C23.0 55.8 12.6 54.3 9.1 53.6C5.5 52.8 9.0 52.0 8.8 51.3C8.6 50.5 8.1 49.8 8.1 49.0C8.2 48.2 8.8 47.5 9.0 46.7C9.1 46.0 8.9 45.2 8.9 44.4C8.9 43.7 9.0 42.9 9.1 42.2C9.2 41.4 9.2 40.6 9.6 39.9C10.0 39.1 10.5 38.4 11.6 37.6C12.6 36.8 12.8 36.1 15.9 35.3C19.0 34.5 25.3 32.7 30.0 32.7Z" fill="#1c2430" stroke="#566070" stroke-width="1"/><path d="M41.4 4.2Q49.0 5.7 52.0 10.2" fill="none" stroke="#8a94a6" stroke-width="1.8" stroke-linecap="round"/><path d="M45.2 12.5Q42.9 23.9 44.4 33.0" fill="none" stroke="#2a313c" stroke-width="1"/><rect x="33.8" y="56.6" width="14.4" height="17.5" rx="3" fill="#161b22" stroke="#2f3844" stroke-width=".9"/><path d="M46.7 104.5Q51.3 103.0 52.8 98.4" fill="none" stroke="#6b2a25" stroke-width="1.8" stroke-linecap="round"/><path d="M18.6 4.2Q11.0 5.7 8.0 10.2" fill="none" stroke="#8a94a6" stroke-width="1.8" stroke-linecap="round"/><path d="M14.8 12.5Q17.1 23.9 15.6 33.0" fill="none" stroke="#2a313c" stroke-width="1"/><rect x="11.8" y="56.6" width="14.4" height="17.5" rx="3" fill="#161b22" stroke="#2f3844" stroke-width=".9"/><path d="M13.3 104.5Q8.7 103.0 7.2 98.4" fill="none" stroke="#6b2a25" stroke-width="1.8" stroke-linecap="round"/>',CAR='<svg viewBox="0 0 60 111" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'+CARP+'</svg>',
+ GSVG='<svg id="gg" viewBox="-50 -50 100 100" aria-hidden="true"><circle class="rg" r="45"/><circle class="rg one" r="30"/><circle class="rg" r="15"/><path class="ax" d="M-48 0H48M0-48V48"/><g opacity=".6" transform="translate(-12 -22.2) scale(.4)">'+CARP+'</g><polyline id="gtr"/><circle id="gdot" r="4.5"/></svg>';
 const TC={clt:{n:'Coolant',lo:60,w:105,h:110,min:40,max:120},iat:{n:'Intake',w:50,h:60},amb:{n:'Outside'}};
 const tempBox=(k,cls,bar)=>{const t=TC[k],z=bar?`<div class="bar"><i class="za" style="left:${(t.w-t.min)/(t.max-t.min)*100}%;width:${(t.h-t.w)/(t.max-t.min)*100}%"></i><i class="zr" style="left:${(t.h-t.min)/(t.max-t.min)*100}%"></i><b></b></div>`:'';
  return`<div class="box t ${cls}" data-t="${k}"><div class="rw">${K(t.n)}<span class="v">–</span></div>${z}</div>`};
 const MODE={
- top:()=>`<div class="top"><div id="mode" role="group" aria-label="Mode"><button value="track">TRACK</button><button value="street">STREET</button></div><div class="info" id="info"></div><div class="dots"><i id="dcan">CAN</i><i id="dgps">GPS</i></div><div id="al" hidden role="alert"></div></div><div id="segs">${'<i></i>'.repeat(15)}</div>`,
+ top:()=>`<div id="lights"><div id="segs">${'<i></i>'.repeat(15)}</div><div id="al" hidden role="alert"></div></div>`,
  mid:ped=>`<button id="mid" class="box${ped?' ped':''}" aria-label="Show or hide the menu"><div class="gear">${K('Gear')}<span class="v" id="gt">–</span></div><div class="sr"><div>${K('RPM')}<span class="v" id="rt">–</span></div><div><span class="k" id="svk">KM/H</span><span class="v" id="sv">–</span></div></div>${ped?`<div class="pd"><div><p><i></i></p><span>THR</span></div><div><p><i></i></p><span>BRK</span></div></div>`:''}</button>`,
- tyres:()=>`<div id="tyres">${[0,1,2,3].map(i=>`<div class="box tc" style="grid-column:${i%2?3:1};grid-row:${i<2?1:2}">${K(TN[i])}<span class="v p">–</span><span class="tt x">–</span></div>`).join('')}<div class="car">${CAR}</div></div>`,
- track:()=>MODE.top()+`<div class="w">${MODE.mid(true)}</div><div class="w"><button id="hero" class="box" aria-label="Timing"></button><div id="lb"><div class="box cell">${K('Last')}<span class="v" id="tl">–</span></div><div class="box cell">${K('Best')}<span class="v" id="tb2">–</span></div></div></div><div class="w"><div class="tm">${tempBox('clt','mini')}${tempBox('iat','mini')}</div>${MODE.tyres()}</div>`,
- street:()=>MODE.top()+`<div class="w">${MODE.mid(false)}</div><div class="w">${tempBox('clt','big clt',true)}<div class="tm">${tempBox('iat','mini')}${tempBox('amb','mini')}</div></div><div class="w">${MODE.tyres()}<button id="trip" aria-label="Trip, hold to reset"><div class="box cell row">${K('Trip km')}<span class="v" id="tkm">–</span></div><div class="box cell row">${K('Drive')}<span class="v" id="tdr">–</span></div></button></div>`};
+ tyres:g=>`<div id="tyres">${[0,1,2,3].map(i=>`<div class="box tc" style="grid-column:${i%2?3:1};grid-row:${i<2?1:2}">${K(TN[i])}<span class="v p">–</span><span class="tt x">–</span></div>`).join('')}${g?`<div class="car gg">${K('G').replace('class="k"','class="k" id="gk"')}${GSVG}<span id="gv">–</span></div>`:`<div class="car">${CAR}</div>`}</div>`,
+ track:()=>MODE.top()+`<div class="w">${MODE.mid(true)}</div><div class="w"><button id="hero" class="box" aria-label="Timing"></button><div id="lb"><div class="box cell">${K('Last')}<span class="v" id="tl">–</span></div><div class="box cell">${K('Best')}<span class="v" id="tb2">–</span></div></div></div><div class="w"><div class="tm">${tempBox('clt','mini')}${tempBox('iat','mini')}</div>${MODE.tyres(1)}</div>`,
+ street:()=>MODE.top()+`<div class="w">${MODE.mid(false)}</div><div class="w">${tempBox('clt','big clt',true)}<div class="tm">${tempBox('iat','mini')}${tempBox('amb','mini')}</div></div><div class="w">${MODE.tyres()}<button id="trip" aria-label="Trip, hold to reset"><div class="box cell row">${K('Trip km')}<span class="v" id="tkm">–</span></div><div class="box cell row">${K('Drive')}<span class="v" id="tdr">–</span></div><div class="box cell row">${K('Time')}<span class="v" id="tclk">–</span></div></button></div>`};
 let E={},HERO='';
 function build(){if(!MODE[S.mode])S.mode='street';const d=$('dash'),qa=x=>[...d.querySelectorAll(x)];d.className=S.mode;d.innerHTML=MODE[S.mode]();HERO='';
  E={d,segs:qa('#segs i'),sb:$('segs'),gt:$('gt'),rt:$('rt'),sv:$('sv'),svk:$('svk'),pd:qa('#mid .pd i'),tp:qa('#tyres .p'),tt:qa('#tyres .tt'),
-  temps:qa('[data-t]').map(e=>({k:e.dataset.t,e,v:e.querySelector('.v'),b:e.querySelector('.bar b')})),info:$('info'),dcan:$('dcan'),dgps:$('dgps'),al:$('al'),hero:$('hero'),tl:$('tl'),tb:$('tb2'),tkm:$('tkm'),tdr:$('tdr')};
- for(const b of $('mode').children){b.setAttribute('aria-pressed',b.value===S.mode);b.onclick=()=>{if(S.mode!==b.value){S.mode=b.value;save();build()}}}
+  temps:qa('[data-t]').map(e=>({k:e.dataset.t,e,v:e.querySelector('.v'),b:e.querySelector('.bar b')})),al:$('al'),gdot:$('gdot'),gtr:$('gtr'),gv:$('gv'),tclk:$('tclk'),hero:$('hero'),tl:$('tl'),tb:$('tb2'),tkm:$('tkm'),tdr:$('tdr')};
+ for(const b of $('mseg').children)b.setAttribute('aria-pressed',b.value===S.mode);
  $('mid').onclick=()=>document.body.classList.toggle('full');if(E.hero)E.hero.onclick=()=>$('trk').click();
  if($('trip')){let h;const t=$('trip'),stop=()=>clearTimeout(h);t.onpointerdown=()=>{h=setTimeout(tripReset,800)};t.onpointerup=t.onpointerleave=t.onpointercancel=stop;t.oncontextmenu=e=>e.preventDefault()}
  document.body.style.background=document.body.classList.contains('table')?'':'#000';LA({mode:S.mode});draw(true);tdraw()}
@@ -262,16 +288,16 @@ function draw(force){if(!force&&document.body.classList.contains('table'))return
  E.segs.forEach((e,i)=>{let c='';if(!fl){const lo=tr?S.shift-2200:0,hi=tr?S.shift:S.red,at=lo+(hi-lo)*(i+1)/15;
   if(r>=at)c=tr?(i<5?'g':i<10?'a':'r'):at>S.shift?'r':at>S.shift-1500?'a':'g';if(cold&&at>4500)c=c==='g'?'a':c||'c'}if(e.className!==c)e.className=c});
  put(E.gt,g==null?'–':g<0?'R':g<.5?'N':String(Math.round(g)));
- if(slow||tick%3===0){put(E.sv,v==null?'–':String(Math.round(v)));put(E.rt,r==null?'–':String(Math.round(r/10)*10));put(E.svk,gs!=null?'GPS KM/H':'CAR KM/H')}
+ if(slow||tick%3===0){put(E.sv,v==null?'–':String(Math.round(v)));put(E.rt,r==null?'–':String(Math.round(r/10)*10));put(E.svk,gs!=null?'GPS km/h':'Car km/h')}
+ if(E.gdot)gdraw();
  E.pd.forEach((e,i)=>{const x=val(i?'brk':'thr');e.style.transform=`scaleY(${Math.min(1,Math.max(0,(x??0)/(i?BM:100))).toFixed(3)})`});
  if(!slow){tick++;return}
  for(const x of E.temps){const t=TC[x.k],y=val(x.k),c=tcl(x.k,y);put(x.v,y==null?'–':String(Math.round(y)));for(const n of['hot','warm','cold'])x.e.classList.toggle(n,c===n);
   if(x.k==='clt')put(x.e.querySelector('.k'),c==='cold'?'Coolant · warm-up':'Coolant');if(x.b)x.b.style.transform=`scaleX(${y==null?0:Math.min(1,Math.max(0,(y-t.min)/(t.max-t.min))).toFixed(3)})`}
- for(let i=0;i<4;i++){const p=val('tp'+i),t=val('tt'+i),e=E.tt[i];put(E.tp[i],fx(p,1));E.tp[i].className='v p '+pcl(p);put(e,t==null||Number.isNaN(t)?'–':String(Math.round(t)));
+ for(let i=0;i<4;i++){const p=val('tp'+i),t=val('tt'+i),e=E.tt[i];put(E.tp[i],fx(p,1));E.tp[i].className='v p';E.tp[i].parentNode.className='box tc '+pcl(p);put(e,t==null||Number.isNaN(t)?'–':String(Math.round(t)));
   const ok=t!=null&&!Number.isNaN(t);e.classList.toggle('x',!ok);e.style.background=ok?heat(t):''}
- const a=alerts(),n=a.length,j=Math.floor(Date.now()/3000)%Math.max(1,n);E.al.hidden=!n;if(n){E.al.className=a[j][0]>1?'':'amb';const h=a[j][1]+(n>1?`<small>${j+1}/${n}</small>`:'');if(E.al.innerHTML!==h)E.al.innerHTML=h}
- const fresh=live&&Object.values(seen).some(t=>performance.now()-t<2000)||playing;E.dcan.classList.toggle('on',!!fresh);E.dgps.classList.toggle('on',gs!=null);
- if(!tr){const d=new Date();E.info.innerHTML=`<b>${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</b>`;const q=playing&&!live?DTRIP:TRIP;put(E.tkm,q.km==null?'–':q.km.toFixed(1));put(E.tdr,hm(q.s||0))}
+ const a=alerts(),n=a.length,j=Math.floor(Date.now()/3000)%Math.max(1,n);E.al.hidden=!n;E.sb.style.visibility=n?"hidden":"";if(n){E.al.className=a[j][0]>1?'':'amb';const h=a[j][1]+(n>1?`<small>${j+1}/${n}</small>`:'');if(E.al.innerHTML!==h)E.al.innerHTML=h}
+ if(!tr){const d=new Date();put(E.tclk,`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`);const q=playing&&!live?DTRIP:TRIP;put(E.tkm,q.km==null?'–':q.km.toFixed(1));put(E.tdr,hm(q.s||0))}
  tick++}
 setInterval(()=>{if(!live&&!playing)return;const b=val('brk')??0;TH.push([val('thr')??0,b]);if(TH.length>61)TH.shift();if(b>BM)BM=b},200);
 let hs=0;
@@ -304,7 +330,7 @@ async function allow(){if(scan)return filt.writeValue(new Uint8Array([1,0,100]))
  const ids=new Map();for(const k in MAP.ch){const f=['rpm','thr','gear','brk'].includes(k)?50:200,i=MAP.ch[k].id;ids.set(i,Math.min(f,ids.get(i)??f))}
  for(const[i,f]of ids){const b=new DataView(new ArrayBuffer(7));b.setUint8(0,2);b.setUint16(1,f);b.setUint32(3,i);await filt.writeValue(b.buffer)}}
 function clear(){TH.length=0;for(const o of[V,hist])for(const k in o)delete o[k];DTRIP.km=DTRIP.s=0;Object.assign(DT,{lap:1,best:null,last:null,doneAt:0,done:null,gain:null,p:0,k:0});HERO='';build()}
-function demo(on){playing=on;document.body.classList.toggle('full',on);clear();$('play').textContent=on?'Stop demo':'Demo';$('src').textContent=on?'Demo: recorded drive, lap times made up':'Not connected';$('src').classList.toggle('sim',on)}
+function demo(on){playing=on;document.body.classList.toggle('full',on);clear();$('play').textContent=on?'Stop demo':'Demo';$('src').textContent=on?'Demo: recorded drive, lap times and G made up':'Not connected';$('src').classList.toggle('sim',on)}
 function off(msg){live=false;document.body.classList.remove('live');demo(false);scan=false;$('scan').textContent='Scan all signals';$('scan').hidden=true;$('play').hidden=false;$('ble').textContent='Connect CAN';$('src').textContent=msg}
 async function connect(any){if(live){dev.gatt.disconnect();return}
  if(!MAP){$('src').textContent='Import your vehicle profile (.rcz) first';return}
@@ -393,18 +419,30 @@ function ts(){if(playing&&!live)return dts();if(!tcur)return{st:'none'};
  o.delta=fresh?delta():null;o.st=b?'run':'first';return o}
 const lt1=ms=>lt(ms).slice(0,-1);
 function hero(o){const L=o.stage?'RUN':'LAP',tag=t=>`<span class="tag">${t}</span>`,ft=(k,v)=>`<div class="ft">${K(k)}<span class="v">${v}</span></div>`,
-  sp=o.split!=null?tag(`SPLIT ${o.sn} ${sg(o.split)}`):'';
+  nm=esc(o.name??''),c=nm+(o.cur?` · ${L} ${o.cur}`:''),hd=(l,r)=>`<div class="hd">${K(l)}${r.startsWith('<span class="tag"')?r:K(r)}</div>`,sp=o.split!=null?tag(`SPLIT ${o.sn} ${sg(o.split)}`):'';
  switch(o.st){
-  case'none':return['',`<div class="hd">${K('Delta')}</div><div class="big m">NO TRACK</div><div class="sub">Tap to choose a track</div>`];
-  case'wait':return['',`<div class="hd">${K('Delta')}${K(o.stage?'Stage':'Circuit')}</div><div class="big m">WAITING</div><div class="sub">${o.why}</div>`+ft('Best',o.best?lt(o.best):'–')];
-  case'first':return['',`<div class="hd">${K(L+' time')}${sp||K('First '+L.toLowerCase())}</div><div class="big t">${lt1(o.now)}</div><div class="sub">No best yet</div>`];
-  case'done':{const nb=o.gain!=null&&o.gain<0;return[nb?'best':o.gain==null?'':'dn',`<div class="hd">${K(`${L} ${o.lap} done`)}${tag(nb?'NEW BEST':o.gain==null?'FIRST':sg(o.gain))}</div><div class="big t">${lt(o.done)}</div>`+ft(nb?'Was':'Best',lt(nb?o.done-o.gain:o.best))]}
-  default:if(o.delta==null)return['',`<div class="hd">${K(L+' time')}${sp||K('vs best')}</div><div class="big t">${lt1(o.now)}</div>`+ft('Best',lt(o.best))];
-   return[o.delta<0?'up':'dn',`<div class="hd">${K('Delta')}${sp||K('vs best')}</div><div class="big">${sg(o.delta)}</div>`+ft('Predicted',lt(o.best+o.delta))]}}
+  case'none':return['',hd('Timing','')+`<div class="big m">NO TRACK</div><div class="sub">Tap to choose a track</div>`];
+  case'wait':return['',hd(nm,o.stage?'Stage':'Circuit')+`<div class="big m">WAITING</div><div class="sub">${o.why}</div>`+ft('Best',o.best?lt(o.best):'–')];
+  case'first':return['',hd(c,sp||'First '+L.toLowerCase())+`<div class="big t">${lt1(o.now)}</div><div class="sub">No best yet</div>`];
+  case'done':{const nb=o.gain!=null&&o.gain<0;return[nb?'best':o.gain==null?'':'dn',hd(`${nm} · ${L} ${o.lap} done`,tag(nb?'NEW BEST':o.gain==null?'FIRST':sg(o.gain)))+`<div class="big t">${lt(o.done)}</div>`+ft(nb?'Was':'Best',lt(nb?o.done-o.gain:o.best))]}
+  default:if(o.delta==null)return['',hd(c,sp||L+' time')+`<div class="big t">${lt1(o.now)}</div>`+ft('Best',lt(o.best))];
+   return[o.delta<0?'up':'dn',hd(c,sp||'Delta')+`<div class="big">${sg(o.delta)}</div>`+ft('Predicted',lt(o.best+o.delta))]}}
+// G circle: the car's acceleration from the change of the Dragy's velocity (north and east), so it does not matter
+// how the phone is mounted. Shown as the force you feel: braking moves the dot up, a left turn moves it right.
+const GG={x:0,y:0,at:-1e9,tr:[]};let gprev=null;
+function gput(lat,lon){GG.x=GG.x*.55+lat*.45;GG.y=GG.y*.55+lon*.45;GG.at=performance.now();GG.tr.push([GG.x,GG.y,GG.at]);while(GG.tr.length&&GG.at-GG.tr[0][2]>2000)GG.tr.shift()}
+function gfeed(tow,vn,ve){const q=gprev;gprev={tow,vn,ve};if(!q)return;const dt=since(tow,q.tow)/1000;if(dt<=0||dt>.6)return;
+ const sp=Math.hypot(vn,ve);if(sp<2){gput(0,0);return}const an=(vn-q.vn)/dt/9.81,ae=(ve-q.ve)/dt/9.81,un=vn/sp,ue=ve/sp;
+ gput(-(ae*un-an*ue),an*un+ae*ue)}
+let gdv=null;
+function gdraw(){if(playing&&!live){const v=val('spd')??0,t=performance.now();if(gdv&&t-gdv[1]>90){const dv=(v-gdv[0])/3.6/((t-gdv[1])/1000)/9.81;gput(.55*Math.sin(pos/23)*Math.min(1,v/40)*Math.sign(Math.sin(pos/61)),Math.max(-1.2,Math.min(1,dv)));gdv=[v,t]}else if(!gdv)gdv=[v,t]}
+ const on=performance.now()-GG.at<1500,k=30,c=x=>Math.max(-47,Math.min(47,x*k)).toFixed(1);
+ E.gdot.setAttribute('cx',on?c(GG.x):0);E.gdot.setAttribute('cy',on?c(GG.y):0);E.gdot.setAttribute('opacity',on?'1':'.25');
+ E.gtr.setAttribute('points',on?GG.tr.map(p=>c(p[0])+','+c(p[1])).join(' '):'');
+ if(tick%6===0)E.gv.innerHTML=on?Math.hypot(GG.x,GG.y).toFixed(2)+'<small>G</small>':'–'}
 let laRun=false;
 function tview(){const hr=!!run;if(hr!==laRun){laRun=hr;if(!hr)LA({lap:null})}if(!E.hero)return;const o=ts(),[c,h]=hero(o),k=c+h;if(k!==HERO){HERO=k;E.hero.className='box '+c;E.hero.innerHTML=h}
- put(E.tl,o.last?lt(o.last):'–');put(E.tb,o.best?lt(o.best):'–');
- E.info.innerHTML=o.st==='none'?'<b>NO TRACK</b>':`<b>${esc(o.name)}</b>`+(o.cur?` · ${o.stage?'RUN':'LAP'} ${o.cur}`:'')}
+ put(E.tl,o.last?lt(o.last):'–');put(E.tb,o.best?lt(o.best):'–')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 // The app draws the Live Activity; the page tells it the mode and each timing event (the lap clock runs on the phone by itself)
 const LA=o=>{try{const p=window.__live?.(o);p?.catch?.(()=>{});return p}catch{}};
@@ -486,7 +524,7 @@ function pvt(m,p){const now=performance.now(),fix=m.getUint8(p+20);G.t=now;gn++;
  track('gspd',m.getInt32(p+60,true)*.0036);track('gacc',m.getUint32(p+40,true)/1000);track('galt',m.getInt32(p+36,true)/1000);
  if(G.gspd>5)track('ghdg',m.getInt32(p+64,true)*1e-5);else delete G.ghdg;
  const d=val('gdif');if(d!=null)track('gdif',d);
- trail(m.getInt32(p+28,true)*1e-7,m.getInt32(p+24,true)*1e-7);fixAt(m.getInt32(p+28,true)*1e-7,m.getInt32(p+24,true)*1e-7,m.getUint32(p,true),m.getInt32(p+60,true)/1000,m.getInt32(p+64,true)*1e-5)}
+ trail(m.getInt32(p+28,true)*1e-7,m.getInt32(p+24,true)*1e-7);fixAt(m.getInt32(p+28,true)*1e-7,m.getInt32(p+24,true)*1e-7,m.getUint32(p,true),m.getInt32(p+60,true)/1000,m.getInt32(p+64,true)*1e-5);gfeed(m.getUint32(p,true),m.getInt32(p+48,true)/1000,m.getInt32(p+52,true)/1000)}
 function goff(m){POS=null;gdev=null;for(const k in G)delete G[k];buf=[];gn=gt0=0;$('dgy').textContent='Connect Dragy';gstat(m)}
 async function dragy(){if(gdev){gdev.gatt.disconnect();return}
  let step='choosing a device',d;try{const sv=U(0xfd00);log('Searching for Dragy');if(playing)demo(false);
@@ -509,6 +547,7 @@ function done(){save();build()}
 function open(){seg();$('red').value=S.red;$('shift').value=S.shift;$('psi').value=S.psi}
 $('set').onclick=()=>{open();$('dlg').showModal()};$('go').onclick=()=>$('dlg').close();
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+$('mseg').onclick=e=>{const b=e.target.closest('button');if(b&&S.mode!==b.value){S.mode=b.value;save();build()}};
 $('look').onclick=e=>{const b=e.target.closest('button');if(b){S.mode=b.value;seg();done()}};
 // iOS keeps a picked select focused and then ignores the next tap on it
 if(matchMedia('(pointer:coarse)').matches)document.addEventListener('change',e=>{if(e.target.matches('select'))e.target.blur()});
