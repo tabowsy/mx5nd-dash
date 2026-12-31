@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       release: {description: "Publish the ipa as a GitHub Release", type: boolean, default: false}
+      test: {description: "Mark it as a test build (not the latest release for car-club friends)", type: boolean, default: false}
 permissions: {contents: read}
 concurrency: {group: "ios-${{ github.ref }}", cancel-in-progress: true}
 jobs:
@@ -77,4 +78,4 @@ jobs:
           EOF
           sed -i 's/^          //' notes.md
           mv MX5Dash.ipa "MX5Dash-$V.ipa"
-          gh release create "v$V-${{ github.run_number }}" "MX5Dash-$V.ipa" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "mx5nd dash $V" --notes-file notes.md --latest
+          gh release create "v$V-${{ github.run_number }}" "MX5Dash-$V.ipa" --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "mx5nd dash $V" --notes-file notes.md $([ "${{ inputs.test }}" = true ] && echo "--prerelease --latest=false" || echo "--latest")
