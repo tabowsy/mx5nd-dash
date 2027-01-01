@@ -319,7 +319,7 @@ struct DashCard: View {
             }
         }
         .padding(10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: s.isTrack ? .infinity : nil)  // Street is one row: let iOS make the card short
         .background { art }
     }
 
