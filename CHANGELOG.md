@@ -4,6 +4,10 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 2.8
+
+- Live Activity: about half as many updates again (Oscar's 2.7 log: 164 in 24 min, would be about 80). The gear changes the card only after it holds (N 2.5 s, others 0.5 s); before, a passing N could ride along with a temperature update. Intake and outside temperatures no longer send an update by themselves (intake was 41% of all updates); they are refreshed with the next update or every 60 s. A hot intake alert still goes out at once. A temperature that is missing for a moment keeps its last value for 60 s instead of showing –.
+
 ## 2.7
 
 - Street Lock Screen card is one row now (gear, coolant, outside, intake): the tyre pressures and trip km are gone (Oscar), because every 1 psi or 1 km change also cost a CarPlay update. A low tyre still shows, in place of outside/intake.

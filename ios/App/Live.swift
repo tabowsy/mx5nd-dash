@@ -143,8 +143,8 @@ final class Live {
     }
     private var state: DashAttributes.ContentState {
         let fresh = seen.values.contains { Date().timeIntervalSince($0) < 5 }
-        var s = DashAttributes.ContentState(gear: value("gear", 5), rpm: value("rpm", 5), speed: value("spd", 5), coolant: value("clt"), oil: value("oil"),
-                     intake: value("iat"), ambient: value("amb"), best: best, track: track, live: fresh)
+        var s = DashAttributes.ContentState(gear: value("gear", 5), rpm: value("rpm", 5), speed: value("spd", 5), coolant: value("clt", 60), oil: value("oil"),
+                     intake: value("iat", 60), ambient: value("amb", 60), best: best, track: track, live: fresh)
         let now = Date()
         s.mode = mode ?? "street"
         s.lap = lap; s.lapStart = lapStart; s.stage = stage; s.last = last
@@ -215,13 +215,13 @@ final class Live {
         return d.joined(separator: " ")
     }
 
-    /// `s` with each temperature that is within 1 of `ref` replaced by ref's value.
-    static func temps(_ s: DashAttributes.ContentState, like ref: DashAttributes.ContentState) -> DashAttributes.ContentState {
+    /// `s` with what must not trigger an update on its own taken from `ref`: intake and outside always, coolant
+    /// within 1 degree, and the gear (gear changes have their own rule).
+    static func quiet(_ s: DashAttributes.ContentState, like ref: DashAttributes.ContentState) -> DashAttributes.ContentState {
         var s = s
         func near(_ a: Int?, _ b: Int?) -> Bool { if let a, let b { return abs(a - b) <= 1 }; return a == b }
         if near(s.coolant, ref.coolant) { s.coolant = ref.coolant }
-        if near(s.intake, ref.intake) { s.intake = ref.intake }
-        if near(s.ambient, ref.ambient) { s.ambient = ref.ambient }
+        s.intake = ref.intake; s.ambient = ref.ambient; s.gear = ref.gear
         return s
     }
 
@@ -251,13 +251,21 @@ final class Live {
         // (89/90 flicker used to send every 5 s); smaller drifts go out with the 60 s keepalive.
         // N must hold for 2.5 s (2.7, Oscar): while shifting the car reports N for 0.5-2.4 s, and that is not worth
         // an update; at a stop or while coasting N lasts longer and still shows, 2.5 s late.
+        // 2.8 (Oscar's 2.7 log): the gear changes the card only through this rule; a gear that has not held long
+        // enough is never sent along with some other change. Intake and outside temperatures change nothing by
+        // themselves (intake swung 30-38 and was 41% of all updates); they go out with the next update or the 60 s
+        // keepalive. A hot intake still goes out at once, as an alert. Temperatures stay on the card for 60 s when
+        // their frame is missing for a moment (they used to blink to – and cost two updates).
         if s.gear != gearSeen { gearSeen = s.gear; gearSince = Date() }
-        let shift = s.gear != sent?.gear && Date().timeIntervalSince(gearSince) >= (s.gear == 0 ? 2.5 : 0.5)
-        let changed = sent.map { !Live.same($0, Live.temps(s, like: $0)) } ?? true
+        let held = Date().timeIntervalSince(gearSince) >= (s.gear == 0 ? 2.5 : 0.5)
+        let shift = s.gear != sent?.gear && held
+        var out = s
+        if !held, let g = sent { out.gear = g.gear }
+        let changed = sent.map { !Live.same($0, Live.quiet(out, like: $0)) } ?? true
         guard force || shift || (changed && gap >= 5) || gap >= 60 else { return }
-        let why = force ? "event" : shift ? "gear" : changed ? sent.map { Live.diff($0, Live.temps(s, like: $0)) } ?? "first" : "keepalive"
-        sent = s; lastSend = Date()
-        send(.init(state: stamped(s), staleDate: Date().addingTimeInterval(150)), why: why)
+        let why = force ? "event" : shift ? "gear" : changed ? sent.map { Live.diff($0, Live.quiet(out, like: $0)) } ?? "first" : "keepalive"
+        sent = out; lastSend = Date()
+        send(.init(state: stamped(out), staleDate: Date().addingTimeInterval(150)), why: why)
     }
 
     /// Updates go out one after the other, always the newest. Sent side by side (one Task each) they could
