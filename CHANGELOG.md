@@ -4,6 +4,12 @@ The page shows its version in the menu, for example **Version 1.2**. The iPhone 
 
 Newest first.
 
+## 2.7
+
+- Street Lock Screen card is one row now (gear, coolant, outside, intake): the tyre pressures and trip km are gone (Oscar), because every 1 psi or 1 km change also cost a CarPlay update. A low tyre still shows, in place of outside/intake.
+- N shows on the card only after it holds for 2.5 s, so a shift no longer sends N (it lasted 0.5-2.4 s while shifting). Other gears still go out after 0.5 s.
+- Live log has three more columns: intake, outside and why (gear, event, keepalive, or the values that changed).
+
 ## 2.6
 
 - Live Activity sends about half as many updates (Oscar's 21-minute log: 322 updates, would now be about 144), so iOS should keep showing them for longer. A new gear must hold for 0.5 s before it goes out (a shift used to send N and passing gears too). A temperature counts only when it moves by 2 or more; smaller drifts go out with the keepalive, now every 60 s. Card turns stale after 150 s.

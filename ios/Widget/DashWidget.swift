@@ -8,7 +8,7 @@ import WidgetKit
 // It follows the app's mode:
 // Track: gear, the lap clock (drawn by the system, so it runs without updates), the last split against the best,
 //        last/best lap and coolant; for 30 s after the line the lap time.
-// Street: gear and coolant/outside/intake; the Lock Screen adds the four tyre pressures and the trip.
+// Street: gear and coolant/outside/intake (a low tyre takes the outside/intake place), one row on every card.
 // No rpm or speed: iOS slows the updates down.
 
 private enum Race {
@@ -298,22 +298,25 @@ struct DashCard: View {
                 if s.isTrack {
                     lapTile(s, size: 38)
                     resultTile(s, size: 24).frame(width: 96)
+                } else if let a = s.alert, a.hasPrefix("TYRE") {
+                    let w = a.replacingOccurrences(of: "TYRE LOW ", with: "").split(separator: " ")
+                    coolantTile(s, size: 30)
+                    Tile(fill: s.alertRed == true ? Race.hot : Race.amber) {
+                        Stat(label: "\(w.first ?? "") low", value: w.count > 1 ? String(w[1]) : "–", size: 30)
+                    }
                 } else {
                     tempTiles(s, size: 30)
                 }
             }
             .frame(height: 76)
-            HStack(spacing: 6) {
-                if s.isTrack {
+            if s.isTrack {
+                HStack(spacing: 6) {
                     Tile { Stat(label: s.stage == true ? "Last run" : "Last lap", value: CS.lapText(s.last), size: 20) }
                     Tile { Stat(label: "Best", value: s.bestText, size: 20) }
                     coolantTile(s, size: 20)
-                } else {
-                    tyreTile
-                    Tile { Stat(label: "Trip km", value: s.trip.map { String(format: "%.1f", $0) } ?? "–", size: 22) }.frame(width: 96)
                 }
+                .frame(height: 50)
             }
-            .frame(height: 50)
         }
         .padding(10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

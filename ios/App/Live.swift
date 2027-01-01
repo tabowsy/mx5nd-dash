@@ -154,8 +154,8 @@ final class Live {
             guard let x = v["tp\(i)"], let t = seen["tp\(i)"], now.timeIntervalSince(t) < 15 else { return 0 }
             return (x * 10).rounded() / 10
         }
-        if tp.contains(where: { $0 > 0 }) { s.tyres = tp }
-        if tripSec > 0 { s.trip = (tripKm * 10).rounded() / 10 }
+        // Tyre pressures and the trip are no longer on any card (2.7, Oscar): every 1 psi or 1 km used to cost an
+        // update on CarPlay too. Pressures still raise the tyre-low warning below.
         // the worst warning: coolant or intake too hot (red), a tyre low on the street (amber, red below 22 psi)
         var al: [(Bool, String)] = []
         if let c = s.coolant, c >= 110 { al.append((true, "COOLANT \(c)")) }
@@ -200,7 +200,19 @@ final class Live {
         a.gear == b.gear && a.coolant == b.coolant && a.ambient == b.ambient && a.intake == b.intake && a.live == b.live
             && a.mode == b.mode && a.lap == b.lap && a.lapStart == b.lapStart && a.split == b.split && a.splitNew == b.splitNew
             && a.done == b.done && a.last == b.last && a.best == b.best && a.track == b.track && a.alert == b.alert
-            && a.trip.map { Int($0) } == b.trip.map { Int($0) } && a.tyres?.map { Int($0) } == b.tyres?.map { Int($0) }
+    }
+
+    /// Which shown values differ, for the log ("coolant intake" ...).
+    static func diff(_ a: DashAttributes.ContentState, _ b: DashAttributes.ContentState) -> String {
+        var d: [String] = []
+        if a.coolant != b.coolant { d.append("coolant") }
+        if a.intake != b.intake { d.append("intake") }
+        if a.ambient != b.ambient { d.append("outside") }
+        if a.live != b.live { d.append("live") }
+        if a.alert != b.alert { d.append("alert") }
+        if a.mode != b.mode || a.lap != b.lap || a.lapStart != b.lapStart || a.split != b.split || a.splitNew != b.splitNew
+            || a.done != b.done || a.last != b.last || a.best != b.best || a.track != b.track { d.append("lap") }
+        return d.joined(separator: " ")
     }
 
     /// `s` with each temperature that is within 1 of `ref` replaced by ref's value.
@@ -237,12 +249,15 @@ final class Live {
         // A new gear must hold for 0.5 s: a shift passes through N (clutch in) and other gears for a moment,
         // and each of those used to cost an update. A temperature counts as changed only when it moved 2 or more
         // (89/90 flicker used to send every 5 s); smaller drifts go out with the 60 s keepalive.
+        // N must hold for 2.5 s (2.7, Oscar): while shifting the car reports N for 0.5-2.4 s, and that is not worth
+        // an update; at a stop or while coasting N lasts longer and still shows, 2.5 s late.
         if s.gear != gearSeen { gearSeen = s.gear; gearSince = Date() }
-        let shift = s.gear != sent?.gear && Date().timeIntervalSince(gearSince) >= 0.5
+        let shift = s.gear != sent?.gear && Date().timeIntervalSince(gearSince) >= (s.gear == 0 ? 2.5 : 0.5)
         let changed = sent.map { !Live.same($0, Live.temps(s, like: $0)) } ?? true
         guard force || shift || (changed && gap >= 5) || gap >= 60 else { return }
+        let why = force ? "event" : shift ? "gear" : changed ? sent.map { Live.diff($0, Live.temps(s, like: $0)) } ?? "first" : "keepalive"
         sent = s; lastSend = Date()
-        send(.init(state: stamped(s), staleDate: Date().addingTimeInterval(150)))
+        send(.init(state: stamped(s), staleDate: Date().addingTimeInterval(150)), why: why)
     }
 
     /// Updates go out one after the other, always the newest. Sent side by side (one Task each) they could
@@ -251,8 +266,9 @@ final class Live {
     /// can never stay frozen behind a stuck update.
     private var next: ActivityContent<DashAttributes.ContentState>?
     private var sending = false, round = 0, sendStart = Date.distantPast
-    private func send(_ c: ActivityContent<DashAttributes.ContentState>) {
-        next = c
+    private var nextWhy = ""
+    private func send(_ c: ActivityContent<DashAttributes.ContentState>, why: String) {
+        next = c; nextWhy = why
         if sending && Date().timeIntervalSince(sendStart) < 3 { return }
         if sending { LiveLog.shared.write("stuck", c.state, ms: Int(Date().timeIntervalSince(sendStart) * 1000), activity: activity) }
         round += 1
@@ -261,9 +277,10 @@ final class Live {
         Task { @MainActor [weak self] in
             while let self, self.round == r, let c = self.next, let a = self.activity {
                 self.next = nil
+                let why = self.nextWhy
                 let t0 = Date(); self.sendStart = t0
                 await a.update(c)
-                LiveLog.shared.write("sent", c.state, ms: Int(Date().timeIntervalSince(t0) * 1000), activity: a)
+                LiveLog.shared.write("sent", c.state, ms: Int(Date().timeIntervalSince(t0) * 1000), activity: a, why: why)
             }
             if let self, self.round == r { self.sending = false }
         }
@@ -282,14 +299,14 @@ final class LiveLog {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let n = DateFormatter(); n.dateFormat = "yyyyMMdd-HHmmss"
         let u = dir.appendingPathComponent("live-\(n.string(from: Date())).csv")
-        FileManager.default.createFile(atPath: u.path, contents: Data("time,event,app,card,gear,coolant,mode,ms,rate_hz\n".utf8))
+        FileManager.default.createFile(atPath: u.path, contents: Data("time,event,app,card,gear,coolant,intake,outside,mode,ms,rate_hz,why\n".utf8))
         h = try? FileHandle(forWritingTo: u); _ = try? h?.seekToEnd()
         // keep the last 10 logs
         if let all = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil).filter({ $0.pathExtension == "csv" }).sorted(by: { $0.lastPathComponent < $1.lastPathComponent }), all.count > 10 {
             for x in all.prefix(all.count - 10) { try? FileManager.default.removeItem(at: x) }
         }
     }
-    func write(_ event: String, _ s: DashAttributes.ContentState?, ms: Int? = nil, activity: Activity<DashAttributes>? = nil) {
+    func write(_ event: String, _ s: DashAttributes.ContentState?, ms: Int? = nil, activity: Activity<DashAttributes>? = nil, why: String = "") {
         guard lines < 50000, let h else { return }
         lines += 1
         let app: String = {
@@ -299,8 +316,9 @@ final class LiveLog {
             guard let a = activity else { return "none" }
             switch a.activityState { case .active: return "active"; case .stale: return "stale"; case .ended: return "ended"; case .dismissed: return "dismissed"; @unknown default: return "other" }
         }()
-        let row = [f.string(from: Date()), event, app, card, s?.gear.map { String($0) } ?? "", s?.coolant.map { String($0) } ?? "", s?.mode ?? "",
-                   ms.map { String($0) } ?? "", s?.rate.map { String(format: "%.1f", $0) } ?? ""].joined(separator: ",") + "\n"
+        let row = [f.string(from: Date()), event, app, card, s?.gear.map { String($0) } ?? "", s?.coolant.map { String($0) } ?? "",
+                   s?.intake.map { String($0) } ?? "", s?.ambient.map { String($0) } ?? "", s?.mode ?? "",
+                   ms.map { String($0) } ?? "", s?.rate.map { String(format: "%.1f", $0) } ?? "", why].joined(separator: ",") + "\n"
         h.write(Data(row.utf8))
     }
 }
