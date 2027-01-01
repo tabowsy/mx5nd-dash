@@ -316,9 +316,11 @@ final class LiveLog {
             guard let a = activity else { return "none" }
             switch a.activityState { case .active: return "active"; case .stale: return "stale"; case .ended: return "ended"; case .dismissed: return "dismissed"; @unknown default: return "other" }
         }()
-        let row = [f.string(from: Date()), event, app, card, s?.gear.map { String($0) } ?? "", s?.coolant.map { String($0) } ?? "",
-                   s?.intake.map { String($0) } ?? "", s?.ambient.map { String($0) } ?? "", s?.mode ?? "",
-                   ms.map { String($0) } ?? "", s?.rate.map { String(format: "%.1f", $0) } ?? "", why].joined(separator: ",") + "\n"
+        func t(_ x: Int?) -> String { x.map { String($0) } ?? "" }
+        let rate: String = s?.rate.map { String(format: "%.1f", $0) } ?? ""
+        let cols: [String] = [f.string(from: Date()), event, app, card, t(s?.gear), t(s?.coolant), t(s?.intake), t(s?.ambient),
+                              s?.mode ?? "", t(ms), rate, why]
+        let row = cols.joined(separator: ",") + "\n"
         h.write(Data(row.utf8))
     }
 }
